@@ -160,8 +160,29 @@ textarea.input { min-height: 88px; resize: vertical; }
 .song-card {
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
   background: var(--fill); border-radius: 14px; padding: 13px; margin-bottom: 8px;
+  transition: background 180ms ease-out, box-shadow 180ms ease-out;
 }
-.song-card.playing { background: var(--accent-bg); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.song-card.current { background: var(--accent-bg); box-shadow: inset 0 0 0 1.5px rgba(226,113,104,0.45); }
+.song-card.playing { background: linear-gradient(135deg, rgba(226,113,104,0.16), rgba(139,149,214,0.14)); box-shadow: inset 0 0 0 2px var(--accent), 0 4px 14px rgba(226,113,104,0.14); }
+.song-card-title { font-size: 14px; font-weight: 700; color: var(--text); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.song-card.current .song-card-title,
+.song-card.playing .song-card-title { color: var(--accent); font-weight: 800; }
+.now-badge {
+  display: inline-flex; align-items: center; gap: 3px;
+  font-size: 10px; font-weight: 800; letter-spacing: 0.01em;
+  padding: 2px 7px; border-radius: 999px;
+  background: var(--accent); color: #fff; flex-shrink: 0;
+}
+.now-badge.paused { background: rgba(226,113,104,0.18); color: var(--accent); }
+.card.lyric-current { border-color: rgba(226,113,104,0.55); box-shadow: 0 0 0 1.5px rgba(226,113,104,0.22); }
+.card.lyric-playing {
+  background: linear-gradient(135deg, rgba(255,245,244,0.96), rgba(246,247,255,0.96));
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(226,113,104,0.22), 0 8px 20px rgba(226,113,104,0.12);
+}
+.lyric-card-name { transition: color 180ms ease-out; }
+.card.lyric-current .lyric-card-name,
+.card.lyric-playing .lyric-card-name { color: var(--accent); font-weight: 800; }
 
 .lyric-live {
   padding: 6px 9px; border-radius: 10px; margin-bottom: 5px;
@@ -2032,6 +2053,10 @@ function renderLyricsLibrary() {
   document.getElementById("lyricsCount").textContent = `${filtered.length}곡 표시`;
   el.innerHTML = filtered.map(item => {
     const isOpen = q.length > 0 || lyricsOpenIds.has(item.id);
+    const curSong = syncSongs[curSongIdx];
+    const isCur = curSong && curSong.id === item.id;
+    const isPlay = isCur && !audio.paused;
+    const badgeHtml = isPlay ? `<span class="now-badge">♪ 재생 중</span>` : (isCur ? `<span class="now-badge paused">⏸ 선택됨</span>` : "");
     const body = item.lines.map(([o, k], idx) => {
       if (lyricsViewMode === "orig") return `<div class="lyric-live" data-song="${esc(item.id)}" data-idx="${idx}"><div class="lv-orig">${esc(o)}</div></div>`;
       if (lyricsViewMode === "ko") return `<div class="lyric-live" data-song="${esc(item.id)}" data-idx="${idx}"><div class="lv-orig">${esc(k)}</div></div>`;
@@ -2040,9 +2065,9 @@ function renderLyricsLibrary() {
         <div class="lv-ko">${esc(k)}</div>
       </div>`;
     }).join("");
-    return `<div class="card" style="padding:15px 16px;">
+    return `<div class="card ${isPlay ? "lyric-playing" : (isCur ? "lyric-current" : "")}" data-lib-card="${esc(item.id)}" style="padding:15px 16px;">
       <div class="card-title" style="margin-bottom:2px;cursor:pointer;" data-lib-toggle="${esc(item.id)}">
-        <span>${esc(item.title)}</span>
+        <span class="lyric-card-name" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0;">${esc(item.title)}${badgeHtml}</span>
         <span class="muted" style="font-size:12px;flex-shrink:0;">${isOpen ? "접기 ▲" : "가사 보기 ▼"}</span>
       </div>
       <div class="muted" style="margin-bottom:${isOpen ? "12px" : "0"};">${esc(item.subtitle)}</div>
@@ -2233,7 +2258,7 @@ function loadSong(idx, autoPlay = false) {
   const s = syncSongs[idx];
   audio.src = s.src;
   document.getElementById("syncNowTitle").textContent = s.title;
-  renderSyncChips(); renderMySongs();
+  renderSyncChips(); renderMySongs(); renderLyricsLibrary(); lastActiveLiveKey = ""; updateLiveLyricHighlight();
   if (autoPlay) audio.play().catch(()=>{});
 }
 
@@ -2344,10 +2369,14 @@ function updateRoomBar() {
 function renderMySongs() {
   const el = document.getElementById("mySongList");
   const list = filteredRoomSongs();
-  el.innerHTML = list.map(({ s, idx }) => `
-    <div class="song-card ${idx===curSongIdx && !audio.paused?"playing":""}">
+  el.innerHTML = list.map(({ s, idx }) => {
+    const isCur = idx === curSongIdx;
+    const isPlay = isCur && !audio.paused;
+    const badgeHtml = isPlay ? `<span class="now-badge">♪ 재생 중</span>` : (isCur ? `<span class="now-badge paused">⏸ 선택됨</span>` : "");
+    return `
+    <div class="song-card ${isPlay ? "playing" : (isCur ? "current" : "")}">
       <div style="min-width:0;flex:1;">
-        <div style="font-size:14px;font-weight:700;">${esc(s.title)}</div>
+        <div class="song-card-title">${esc(s.title)}${badgeHtml}</div>
         <div class="muted">${esc(s.lang || "")}</div>
       </div>
       <div style="display:flex;gap:6px;flex-shrink:0;">
@@ -2356,7 +2385,7 @@ function renderMySongs() {
         <button class="btn btn-sm" data-lyrics="${esc(s.id)}">가사</button>
       </div>
     </div>
-  `).join("");
+  `; }).join("");
   el.querySelectorAll("[data-play]").forEach(b => b.onclick = () => { playAllMode = true; loadSong(Number(b.dataset.play), true); });
   el.querySelectorAll("[data-sync]").forEach(b => b.onclick = () => {
     playAllMode = false; loadSong(Number(b.dataset.sync), false);
@@ -2395,8 +2424,8 @@ document.getElementById("roomNextBtn").onclick = () => {
   const next = (curSongIdx + 1) % syncSongs.length;
   playAllMode = true; loadSong(next, true);
 };
-audio.addEventListener("play", () => { updateRoomBar(); renderMySongs(); });
-audio.addEventListener("pause", () => { updateRoomBar(); renderMySongs(); });
+audio.addEventListener("play", () => { updateRoomBar(); renderMySongs(); renderLyricsLibrary(); lastActiveLiveKey = ""; updateLiveLyricHighlight(); });
+audio.addEventListener("pause", () => { updateRoomBar(); renderMySongs(); renderLyricsLibrary(); lastActiveLiveKey = ""; updateLiveLyricHighlight(); });
 document.getElementById("playAllBtn").onclick = () => {
   const list = filteredRoomSongs();
   if (!list.length) return;
