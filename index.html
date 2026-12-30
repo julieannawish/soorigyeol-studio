@@ -229,8 +229,7 @@ textarea.input { min-height: 88px; resize: vertical; }
     <button class="active" data-tab="order">노래 주문</button>
     <button data-tab="lyrics">가사</button>
     <button data-tab="sync">가사 싱크</button>
-    <button data-tab="songs">내 노래방</button>
-    <button data-tab="videos">영상</button>
+    <button data-tab="songs">노래·영상</button>
   </div>
 
   <!-- TAB 1: ORDER STUDIO -->
@@ -370,51 +369,43 @@ textarea.input { min-height: 88px; resize: vertical; }
     </div>
   </div>
 
-  <!-- TAB 3: MY SONGS -->
+  <!-- TAB 4: UNIFIED MIXED QUEUE (SONGS + VIDEOS) -->
   <div id="tab-songs" class="hide">
     <div class="card">
       <div class="card-title">
-        <span>내 노래방 · BGC 14곡</span>
-        <button class="btn btn-sm btn-accent" id="playAllBtn">전체 연속 재생</button>
+        <span>노래·영상 재생목록</span>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <label class="btn btn-sm" style="cursor:pointer;">
+            + 내 MP4
+            <input type="file" id="localVideoInput" accept="video/mp4,video/*" style="display:none;">
+          </label>
+          <button class="btn btn-sm btn-accent" id="playAllBtn">전체 연속 재생</button>
+        </div>
       </div>
+
       <div class="chips" id="songLangFilter" style="margin-bottom:10px;">
-        <button type="button" class="chip active" data-lf="all">전체 14</button>
+        <button type="button" class="chip active" data-lf="all">전체</button>
+        <button type="button" class="chip" data-lf="audio">🎵 노래 14</button>
+        <button type="button" class="chip" data-lf="video">🎬 영상</button>
         <button type="button" class="chip" data-lf="영어">영어 11</button>
         <button type="button" class="chip" data-lf="스페인어">스페인어 3</button>
       </div>
+
       <div class="audio-bar" style="margin-bottom:12px;">
-        <div class="muted" id="roomNowTitle" style="font-weight:700;color:var(--text);margin-bottom:6px;">재생할 곡을 눌러 주세요</div>
+        <video id="studioVideo" controls playsinline preload="metadata" class="hide" style="width:100%;max-height:52vh;border-radius:12px;background:#111;display:block;margin-bottom:8px;"></video>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
+          <div id="roomNowTitle" style="font-size:14px;font-weight:800;color:var(--accent);min-width:0;flex:1;">재생할 곡이나 영상을 눌러 주세요</div>
+          <a class="btn btn-sm" id="videoDownloadLink" download href="#" style="display:none;">저장·공유</a>
+        </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
           <button class="btn btn-sm" id="roomPrevBtn">◀ 이전</button>
           <button class="btn btn-sm btn-primary" id="roomPlayBtn" style="width:auto;min-width:84px;">▶ 재생</button>
           <button class="btn btn-sm" id="roomNextBtn">다음 ▶</button>
         </div>
+        <div class="muted" style="margin-top:6px;">노래와 영상이 섞여 있어도 하나가 끝나면 다음 항목으로 자동 이어져요!</div>
       </div>
+
       <div id="mySongList"></div>
-    </div>
-  </div>
-
-  <!-- TAB 5: VIDEOS -->
-  <div id="tab-videos" class="hide">
-    <div class="card">
-      <div class="card-title">
-        <span>완성 영상 플레이어</span>
-        <label class="btn btn-sm" style="cursor:pointer;">
-          내 폰 MP4 열기
-          <input type="file" id="localVideoInput" accept="video/mp4,video/*" style="display:none;">
-        </label>
-      </div>
-      <video id="studioVideo" controls playsinline preload="metadata" style="width:100%;max-height:58vh;border-radius:14px;background:#111;display:block;margin-bottom:10px;"></video>
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-        <div id="videoNowTitle" style="font-size:14px;font-weight:800;color:var(--accent);min-width:0;flex:1;">영상을 골라 재생해 주세요</div>
-        <a class="btn btn-sm" id="videoDownloadLink" download href="#" style="display:none;">저장·공유</a>
-      </div>
-      <div class="muted" style="margin-top:6px;">영상을 재생하면 노래 재생은 자동으로 멈춰요. 내 폰의 다른 MP4도 바로 골라 볼 수 있어요.</div>
-    </div>
-
-    <div class="card">
-      <div class="card-title"><span>기본 탑재 완성 영상 (3편)</span></div>
-      <div id="videoList"></div>
     </div>
   </div>
 </div>
@@ -1981,7 +1972,7 @@ const LYRICS_LIBRARY = [
 document.querySelectorAll(".seg button").forEach(btn => {
   btn.onclick = () => {
     document.querySelectorAll(".seg button").forEach(b => b.classList.toggle("active", b === btn));
-    ["order","lyrics","sync","songs","videos"].forEach(t => document.getElementById("tab-" + t).classList.toggle("hide", t !== btn.dataset.tab));
+    ["order","lyrics","sync","songs"].forEach(t => document.getElementById("tab-" + t).classList.toggle("hide", t !== btn.dataset.tab));
   };
 });
 
@@ -2278,11 +2269,31 @@ function updateSyncExports() {
   document.getElementById("downloadTxtLink").href = "data:text/plain;charset=utf-8," + encodeURIComponent(txt);
 }
 
+let loadedLyricsSongId = null;
 function loadSong(idx, autoPlay = false) {
   curSongIdx = idx;
+  if (typeof curMediaKind !== "undefined") curMediaKind = "audio";
   const s = syncSongs[idx];
+  if (typeof videoEl !== "undefined" && videoEl && !videoEl.paused) videoEl.pause();
   audio.src = s.src;
   document.getElementById("syncNowTitle").textContent = s.title;
+  if (s && s.id && s.id !== loadedLyricsSongId && typeof LYRICS_LIBRARY !== "undefined") {
+    const libItem = LYRICS_LIBRARY.find(x => x.id === s.id);
+    if (libItem) {
+      loadedLyricsSongId = s.id;
+      const stamped = (typeof getStampedTimesForSong === "function")
+        ? getStampedTimesForSong(s.id, libItem.lines.length)
+        : null;
+      lyricsLines = libItem.lines.map(([o], i) => ({
+        text: o,
+        time: (stamped && stamped[i] !== undefined) ? stamped[i] : null
+      }));
+      curIdx = lyricsLines.findIndex(l => l.time === null);
+      if (curIdx < 0) curIdx = lyricsLines.length;
+      if (typeof renderLyrics === "function") renderLyrics();
+      if (typeof persistSync === "function") persistSync();
+    }
+  }
   renderSyncChips(); renderMySongs(); renderLyricsLibrary(); lastActiveLiveKey = ""; updateLiveLyricHighlight();
   if (autoPlay) audio.play().catch(()=>{});
 }
@@ -2314,7 +2325,7 @@ audio.addEventListener("timeupdate", () => {
   updateLiveLyricHighlight();
 });
 audio.addEventListener("ended", () => {
-  if (playAllMode && curSongIdx < syncSongs.length - 1) loadSong(curSongIdx + 1, true);
+  if (playAllMode && typeof advanceUnifiedQueue === "function") advanceUnifiedQueue(1);
   else playAllMode = false;
 });
 document.getElementById("syncSeek").oninput = e => {
@@ -2381,37 +2392,114 @@ document.getElementById("applyLyricsBtn").onclick = () => {
   persistSync(); renderLyrics(); showToast("새 가사를 적용했어요!");
 };
 
-/* ---------- MY SONGS ---------- */
+/* ---------- UNIFIED MIXED QUEUE (SONGS + VIDEOS) ---------- */
 let songLangFilter = "all";
-function filteredRoomSongs() {
-  return syncSongs.map((s, idx) => ({ s, idx })).filter(({ s }) => songLangFilter === "all" || s.lang === songLangFilter);
+const BUILTIN_VIDEOS = [
+  { id: "v0110", title: "🎬 BGC 2026 EP.04 · 0110 영어·한글 칼싱크", sub: "영상 · 2분 40초 · SYNC_v2", src: "video/0110_en_ko_sync.mp4", file: "BGC_2026_EP04_0110_SYNC.mp4", lang: "영어" },
+  { id: "v0203", title: "🎬 BGC 2026 EP.04 · 0203 스페인어 아카펠라·한글", sub: "영상 · 2분 45초 · 동시자막", src: "video/0203_es_ko_dual.mp4", file: "BGC_2026_EP04_0203_ES_KO.mp4", lang: "스페인어" },
+  { id: "vjeju", title: "🎬 제주 외돌개 파워 댄스 (보컬 팝)", sub: "영상 · 15초 · 완성본", src: "video/jeju_dance_15s.mp4", file: "Jeju_Oedolgae_Dance_15s.mp4", lang: "영어" }
+];
+const videoEl = document.getElementById("studioVideo");
+let curMediaKind = "audio"; // "audio" | "video"
+let curVideoId = "v0110";
+let localVideoUrl = null;
+let customVideoItem = null;
+
+function allVideos() {
+  return customVideoItem ? [customVideoItem, ...BUILTIN_VIDEOS] : BUILTIN_VIDEOS;
+}
+function unifiedItems() {
+  const songs = syncSongs.map((s, idx) => ({ kind: "audio", id: s.id, songIdx: idx, title: s.title, sub: `🎵 노래 · ${s.lang || ""}`, lang: s.lang || "" }));
+  const vids = allVideos().map(v => ({ kind: "video", id: v.id, title: v.title, sub: v.sub, lang: v.lang || "", src: v.src, file: v.file }));
+  return [...songs, ...vids];
+}
+function filteredRoomQueue() {
+  return unifiedItems().filter(item => {
+    if (songLangFilter === "all") return true;
+    if (songLangFilter === "audio") return item.kind === "audio";
+    if (songLangFilter === "video") return item.kind === "video";
+    return item.lang === songLangFilter;
+  });
+}
+function currentQueueKey() {
+  if (curMediaKind === "video") return `video:${curVideoId}`;
+  const s = syncSongs[curSongIdx];
+  return s ? `audio:${s.id}` : "";
 }
 function updateRoomBar() {
-  const s = syncSongs[curSongIdx];
-  document.getElementById("roomNowTitle").textContent = s ? s.title : "재생할 곡을 눌러 주세요";
-  document.getElementById("roomPlayBtn").textContent = audio.paused ? "▶ 재생" : "⏸ 정지";
+  const dl = document.getElementById("videoDownloadLink");
+  if (curMediaKind === "video") {
+    const v = allVideos().find(x => x.id === curVideoId);
+    document.getElementById("roomNowTitle").textContent = v ? v.title : "영상을 골라 주세요";
+    document.getElementById("roomPlayBtn").textContent = videoEl.paused ? "▶ 재생" : "⏸ 정지";
+    videoEl.classList.remove("hide");
+    if (v && v.src && !v.src.startsWith("blob:")) {
+      dl.href = v.src; dl.download = v.file || "video.mp4"; dl.style.display = "inline-flex";
+    } else { dl.style.display = "none"; }
+  } else {
+    const s = syncSongs[curSongIdx];
+    document.getElementById("roomNowTitle").textContent = s ? `🎵 ${s.title}` : "재생할 곡이나 영상을 눌러 주세요";
+    document.getElementById("roomPlayBtn").textContent = audio.paused ? "▶ 재생" : "⏸ 정지";
+    videoEl.classList.add("hide");
+    dl.style.display = "none";
+  }
+}
+function playQueueItem(item, autoPlay = true) {
+  if (!item) return;
+  if (item.kind === "video") {
+    curMediaKind = "video";
+    curVideoId = item.id;
+    if (!audio.paused) audio.pause();
+    videoEl.src = item.src;
+    updateRoomBar();
+    renderMySongs();
+    if (autoPlay) videoEl.play().catch(() => showToast("영상 위의 재생 버튼을 한 번 더 눌러 주세요"));
+  } else {
+    loadSong(item.songIdx, autoPlay);
+  }
+}
+function advanceUnifiedQueue(step = 1) {
+  const q = filteredRoomQueue();
+  if (!q.length) return;
+  const curKey = currentQueueKey();
+  const idx = q.findIndex(x => `${x.kind}:${x.id}` === curKey);
+  const nextIdx = idx < 0 ? 0 : (idx + step + q.length) % q.length;
+  playAllMode = true;
+  playQueueItem(q[nextIdx], true);
 }
 function renderMySongs() {
   const el = document.getElementById("mySongList");
-  const list = filteredRoomSongs();
-  el.innerHTML = list.map(({ s, idx }) => {
-    const isCur = idx === curSongIdx;
-    const isPlay = isCur && !audio.paused;
-    const badgeHtml = isPlay ? `<span class="now-badge">♪ 재생 중</span>` : (isCur ? `<span class="now-badge paused">⏸ 선택됨</span>` : "");
+  const list = filteredRoomQueue();
+  const curKey = currentQueueKey();
+  el.innerHTML = list.map(item => {
+    const isCur = `${item.kind}:${item.id}` === curKey;
+    const isPlay = isCur && (item.kind === "video" ? !videoEl.paused : !audio.paused);
+    const badgeHtml = isPlay ? `<span class="now-badge">${item.kind === "video" ? "▶ 재생 중" : "♪ 재생 중"}</span>` : (isCur ? `<span class="now-badge paused">⏸ 선택됨</span>` : "");
+    const actions = item.kind === "audio"
+      ? `<button class="btn btn-sm" data-q-play="${item.kind}:${esc(item.id)}">재생</button>
+         <button class="btn btn-sm" data-sync="${item.songIdx}">싱크</button>
+         <button class="btn btn-sm" data-lyrics="${esc(item.id)}">가사</button>`
+      : `<button class="btn btn-sm ${isCur ? "btn-accent" : ""}" data-q-play="${item.kind}:${esc(item.id)}">${isPlay ? "정지" : "재생"}</button>`;
     return `
     <div class="song-card ${isPlay ? "playing" : (isCur ? "current" : "")}">
       <div style="min-width:0;flex:1;">
-        <div class="song-card-title">${esc(s.title)}${badgeHtml}</div>
-        <div class="muted">${esc(s.lang || "")}</div>
+        <div class="song-card-title">${esc(item.title)}${badgeHtml}</div>
+        <div class="muted">${esc(item.sub)}</div>
       </div>
-      <div style="display:flex;gap:6px;flex-shrink:0;">
-        <button class="btn btn-sm" data-play="${idx}">재생</button>
-        <button class="btn btn-sm" data-sync="${idx}">싱크</button>
-        <button class="btn btn-sm" data-lyrics="${esc(s.id)}">가사</button>
-      </div>
-    </div>
-  `; }).join("");
-  el.querySelectorAll("[data-play]").forEach(b => b.onclick = () => { playAllMode = true; loadSong(Number(b.dataset.play), true); });
+      <div style="display:flex;gap:6px;flex-shrink:0;">${actions}</div>
+    </div>`;
+  }).join("") || `<div class="muted" style="text-align:center;padding:12px;">표시할 항목이 없어요.</div>`;
+
+  el.querySelectorAll("[data-q-play]").forEach(b => b.onclick = () => {
+    const [kind, id] = b.dataset.qPlay.split(":");
+    const item = unifiedItems().find(x => x.kind === kind && x.id === id);
+    if (!item) return;
+    if (kind === "video" && curMediaKind === "video" && curVideoId === id && !videoEl.paused) {
+      videoEl.pause(); return;
+    }
+    playAllMode = true;
+    playQueueItem(item, true);
+  });
   el.querySelectorAll("[data-sync]").forEach(b => b.onclick = () => {
     playAllMode = false; loadSong(Number(b.dataset.sync), false);
     document.querySelector('[data-tab="sync"]').click();
@@ -2438,90 +2526,40 @@ document.querySelectorAll("#songLangFilter .chip").forEach(c => c.onclick = () =
   renderMySongs();
 });
 document.getElementById("roomPlayBtn").onclick = () => {
-  if (audio.paused) audio.play().catch(() => showToast("재생 버튼을 한 번 더 눌러 주세요"));
-  else audio.pause();
+  if (curMediaKind === "video") {
+    if (videoEl.paused) videoEl.play().catch(() => showToast("영상 위의 재생 버튼을 한 번 더 눌러 주세요"));
+    else videoEl.pause();
+  } else {
+    if (audio.paused) audio.play().catch(() => showToast("재생 버튼을 한 번 더 눌러 주세요"));
+    else audio.pause();
+  }
 };
-document.getElementById("roomPrevBtn").onclick = () => {
-  const next = (curSongIdx - 1 + syncSongs.length) % syncSongs.length;
-  playAllMode = true; loadSong(next, true);
-};
-document.getElementById("roomNextBtn").onclick = () => {
-  const next = (curSongIdx + 1) % syncSongs.length;
-  playAllMode = true; loadSong(next, true);
-};
-audio.addEventListener("play", () => { updateRoomBar(); renderMySongs(); renderLyricsLibrary(); lastActiveLiveKey = ""; updateLiveLyricHighlight(); });
+document.getElementById("roomPrevBtn").onclick = () => advanceUnifiedQueue(-1);
+document.getElementById("roomNextBtn").onclick = () => advanceUnifiedQueue(1);
+audio.addEventListener("play", () => { curMediaKind = "audio"; if (!videoEl.paused) videoEl.pause(); updateRoomBar(); renderMySongs(); renderLyricsLibrary(); lastActiveLiveKey = ""; updateLiveLyricHighlight(); });
 audio.addEventListener("pause", () => { updateRoomBar(); renderMySongs(); renderLyricsLibrary(); lastActiveLiveKey = ""; updateLiveLyricHighlight(); });
+videoEl.addEventListener("play", () => { curMediaKind = "video"; if (!audio.paused) audio.pause(); updateRoomBar(); renderMySongs(); });
+videoEl.addEventListener("pause", () => { updateRoomBar(); renderMySongs(); });
+videoEl.addEventListener("ended", () => {
+  if (playAllMode) advanceUnifiedQueue(1);
+});
 document.getElementById("playAllBtn").onclick = () => {
-  const list = filteredRoomSongs();
+  const list = filteredRoomQueue();
   if (!list.length) return;
-  playAllMode = true; loadSong(list[0].idx, true); showToast("연속 재생 시작!");
+  playAllMode = true;
+  playQueueItem(list[0], true);
+  showToast("노래·영상 연속 재생 시작!");
 };
-
-/* ---------- VIDEOS ---------- */
-const BUILTIN_VIDEOS = [
-  { id: "v0110", title: "BGC 2026 EP.04 · 0110 영어·한글 칼싱크", sub: "2분 40초 · SYNC_v2 · 6.1MB", src: "video/0110_en_ko_sync.mp4", file: "BGC_2026_EP04_0110_SYNC.mp4" },
-  { id: "v0203", title: "BGC 2026 EP.04 · 0203 스페인어 아카펠라·한글", sub: "2분 45초 · 동시자막 · 6.4MB", src: "video/0203_es_ko_dual.mp4", file: "BGC_2026_EP04_0203_ES_KO.mp4" },
-  { id: "vjeju", title: "제주 외돌개 파워 댄스 (보컬 팝)", sub: "15초 · 끊김 없는 완성본 · 2.1MB", src: "video/jeju_dance_15s.mp4", file: "Jeju_Oedolgae_Dance_15s.mp4" }
-];
-const videoEl = document.getElementById("studioVideo");
-let curVideoId = null;
-let localVideoUrl = null;
-let customVideoItem = null;
-
-function allVideos() {
-  return customVideoItem ? [customVideoItem, ...BUILTIN_VIDEOS] : BUILTIN_VIDEOS;
-}
-function renderVideoList() {
-  const el = document.getElementById("videoList");
-  if (!el) return;
-  el.innerHTML = allVideos().map(v => {
-    const isCur = v.id === curVideoId;
-    const isPlay = isCur && !videoEl.paused;
-    const badge = isPlay ? `<span class="now-badge">▶ 재생 중</span>` : (isCur ? `<span class="now-badge paused">⏸ 선택됨</span>` : "");
-    return `<div class="song-card ${isPlay ? "playing" : (isCur ? "current" : "")}" data-vid-row="${esc(v.id)}" style="cursor:pointer;">
-      <div style="min-width:0;flex:1;">
-        <div class="song-card-title">${esc(v.title)}${badge}</div>
-        <div class="muted">${esc(v.sub)}</div>
-      </div>
-      <div style="flex-shrink:0;">
-        <button class="btn btn-sm ${isCur ? "btn-accent" : ""}" data-vid-play="${esc(v.id)}">${isPlay ? "정지" : "재생"}</button>
-      </div>
-    </div>`;
-  }).join("");
-  el.querySelectorAll("[data-vid-row]").forEach(row => row.onclick = (e) => {
-    const id = row.dataset.vidRow;
-    if (e.target.closest("[data-vid-play]") && id === curVideoId && !videoEl.paused) {
-      videoEl.pause(); return;
-    }
-    loadVideoById(id, true);
-  });
-}
-function loadVideoById(id, autoPlay = false) {
-  const v = allVideos().find(x => x.id === id);
-  if (!v) return;
-  curVideoId = id;
-  if (!audio.paused) audio.pause();
-  videoEl.src = v.src;
-  document.getElementById("videoNowTitle").textContent = v.title;
-  const dl = document.getElementById("videoDownloadLink");
-  if (v.src && !v.src.startsWith("blob:")) {
-    dl.href = v.src; dl.download = v.file || "video.mp4"; dl.style.display = "inline-flex";
-  } else { dl.style.display = "none"; }
-  renderVideoList();
-  if (autoPlay) videoEl.play().catch(() => showToast("영상 위의 재생 버튼을 한 번 더 눌러 주세요"));
-}
 document.getElementById("localVideoInput").onchange = e => {
   const f = e.target.files && e.target.files[0];
   if (!f) return;
   if (localVideoUrl) URL.revokeObjectURL(localVideoUrl);
   localVideoUrl = URL.createObjectURL(f);
-  customVideoItem = { id: "vlocal", title: f.name, sub: `내 폰 영상 · ${(f.size/1024/1024).toFixed(1)}MB`, src: localVideoUrl, file: f.name };
-  loadVideoById("vlocal", true);
-  showToast("내 폰 영상 불러오기 완료!");
+  customVideoItem = { id: "vlocal", title: `🎬 ${f.name}`, sub: `내 폰 영상 · ${(f.size/1024/1024).toFixed(1)}MB`, src: localVideoUrl, file: f.name, lang: "내 영상" };
+  playAllMode = true;
+  playQueueItem({ kind: "video", ...customVideoItem }, true);
+  showToast("내 폰 영상 추가 완료!");
 };
-videoEl.addEventListener("play", () => { if (!audio.paused) audio.pause(); renderVideoList(); });
-videoEl.addEventListener("pause", () => { renderVideoList(); });
-audio.addEventListener("play", () => { if (!videoEl.paused) videoEl.pause(); });
 
 /* Init */
 seedPresets();
@@ -2529,7 +2567,6 @@ renderPresets();
 renderOrderForm();
 renderLyricsLibrary();
 loadSong(9, false); // default to 0110 in sync tab
-loadVideoById("v0110", false);
 renderLyrics();
 persistSync();
 </script>
