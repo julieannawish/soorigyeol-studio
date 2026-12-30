@@ -1,0 +1,2407 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>소리결 스튜디오</title>
+<style>
+:root {
+  --ground: #F5F6FA;
+  --card: #FFFFFF;
+  --fill: #EFF1F7;
+  --text: #161822;
+  --quiet: #686E82;
+  --faint: #989FB3;
+  --key: #1A1D2B;
+  --on-key: #FFFFFF;
+  --accent: #E07A67;
+  --accent-bg: rgba(224, 122, 103, 0.13);
+  --green: #3A7CA5;
+  --green-bg: rgba(58, 124, 165, 0.12);
+  --line: rgba(22, 24, 34, 0.08);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: #11100F;
+    --card: #1C1A19;
+    --fill: rgba(255, 255, 255, 0.075);
+    --text: #F5F2EE;
+    --quiet: #B8B1AA;
+    --faint: #7E7771;
+    --key: #F5F2EE;
+    --on-key: #151312;
+    --accent: #F08A4B;
+    --accent-bg: rgba(240, 138, 75, 0.18);
+    --green: #2DD4BF;
+    --green-bg: rgba(45, 212, 191, 0.16);
+    --line: rgba(255, 255, 255, 0.09);
+  }
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; padding: 0; background: var(--ground); color: var(--text); }
+body {
+  font-family: Pretendard, system-ui, -apple-system, sans-serif;
+  font-variant-numeric: tabular-nums;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  line-height: 1.45;
+  padding-bottom: calc(env(safe-area-inset-bottom, 20px) + 96px);
+}
+
+.wrap { max-width: 860px; margin: 0 auto; padding: 18px 16px 24px; }
+.brand {
+  display: flex; align-items: baseline; justify-content: space-between;
+  gap: 10px; margin-bottom: 14px; flex-wrap: wrap;
+}
+.brand h1 {
+  margin: 0; font-family: "Bodoni Moda", Georgia, Pretendard, serif;
+  font-size: 26px; font-weight: 700; letter-spacing: -0.01em;
+}
+.brand-sub { font-size: 13px; color: var(--quiet); }
+
+.seg {
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  background: var(--fill); padding: 4px; border-radius: 14px; gap: 4px; margin-bottom: 14px;
+}
+.seg button {
+  appearance: none; border: 0; background: transparent; color: var(--quiet);
+  font-family: inherit; font-size: 13px; font-weight: 600; min-height: 42px;
+  border-radius: 10px; cursor: pointer; transition: transform 120ms ease-out;
+  padding: 0 4px;
+}
+.seg button.active { background: var(--card); color: var(--text); }
+.seg button:active { transform: scale(0.97); }
+
+.card { background: var(--card); border-radius: 20px; padding: 18px; margin-bottom: 12px; }
+.card-title { font-size: 16px; font-weight: 700; margin: 0 0 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.muted { font-size: 13px; color: var(--quiet); }
+
+.field { margin-bottom: 14px; }
+.field label { display: block; font-size: 13px; font-weight: 600; color: var(--quiet); margin-bottom: 7px; }
+.input, textarea.input, select.input {
+  appearance: none; width: 100%; border: 0; background: var(--fill); color: var(--text);
+  font-family: inherit; font-size: 15px; min-height: 44px; padding: 11px 13px;
+  border-radius: 12px; outline: none;
+}
+.input:focus { box-shadow: 0 0 0 2px var(--key); }
+textarea.input { min-height: 88px; resize: vertical; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 7px; }
+.chip {
+  appearance: none; border: 0; background: var(--fill); color: var(--quiet);
+  font-family: inherit; font-size: 13px; font-weight: 600; min-height: 38px;
+  padding: 0 13px; border-radius: 999px; cursor: pointer; transition: transform 120ms ease-out;
+}
+.chip:active { transform: scale(0.96); }
+.chip.active { background: var(--key); color: var(--on-key); }
+
+.btn {
+  appearance: none; border: 0; background: var(--fill); color: var(--text);
+  font-family: inherit; font-size: 14px; font-weight: 600; min-height: 44px;
+  padding: 0 16px; border-radius: 999px; cursor: pointer; text-decoration: none;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  transition: transform 120ms ease-out, opacity 120ms ease-out;
+}
+.btn:active { transform: scale(0.97); opacity: 0.85; }
+.btn-primary { background: var(--key); color: var(--on-key); width: 100%; }
+.btn-accent { background: var(--accent); color: #FFFFFF; }
+.btn-sm { min-height: 36px; padding: 0 12px; font-size: 13px; border-radius: 10px; }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+.preset-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  background: var(--fill); border-radius: 12px; padding: 11px 12px; margin-bottom: 8px;
+}
+.preset-name { font-size: 14px; font-weight: 700; }
+.preset-desc { font-size: 12px; color: var(--quiet); margin-top: 2px; }
+
+/* Sync studio */
+.audio-bar {
+  background: var(--fill); border-radius: 14px; padding: 12px; margin-bottom: 12px;
+}
+.time-big { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; }
+.tap-btn {
+  appearance: none; border: 0; background: var(--accent); color: #FFFFFF;
+  font-family: inherit; font-size: 18px; font-weight: 800;
+  width: 100%; min-height: 62px; border-radius: 16px; cursor: pointer;
+  margin: 10px 0 8px; transition: transform 80ms ease-out;
+}
+.tap-btn:active { transform: scale(0.96); }
+.tap-btn:disabled { opacity: 0.45; }
+
+.lyric-item {
+  display: flex; align-items: center; gap: 8px; padding: 9px 10px;
+  border-radius: 12px; margin-bottom: 5px; background: var(--fill);
+  cursor: pointer; transition: background 120ms ease-out;
+}
+.lyric-item.cur { background: var(--accent-bg); box-shadow: inset 0 0 0 2px var(--accent); }
+.lyric-item.done { background: var(--green-bg); }
+.lyric-time {
+  font-size: 12px; font-weight: 700; color: var(--quiet); min-width: 56px;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+}
+.lyric-text { flex: 1; font-size: 14px; font-weight: 500; min-width: 0; }
+.nudge-btn {
+  appearance: none; border: 0; background: var(--card); color: var(--text);
+  font-family: inherit; font-size: 12px; font-weight: 700; min-width: 34px; min-height: 30px;
+  border-radius: 8px; cursor: pointer;
+}
+
+.song-card {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  background: var(--fill); border-radius: 14px; padding: 13px; margin-bottom: 8px;
+}
+.song-card.playing { background: var(--accent-bg); box-shadow: inset 0 0 0 1.5px var(--accent); }
+
+.lyric-live {
+  padding: 6px 9px; border-radius: 10px; margin-bottom: 5px;
+  cursor: pointer; transition: background 180ms ease-out, transform 180ms ease-out;
+}
+.lyric-live.active {
+  background: var(--accent-bg);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.lyric-live.active .lv-orig { color: var(--accent); font-weight: 800; }
+.lyric-live.active .lv-ko { color: var(--text); font-weight: 600; }
+.lv-orig { font-size: 14px; font-weight: 600; line-height: 1.38; }
+.lv-ko { font-size: 13px; color: var(--quiet); line-height: 1.38; margin-top: 2px; }
+.lyrics-now-bar {
+  background: var(--fill); border-radius: 12px; padding: 9px 11px; margin-bottom: 10px;
+  display: flex; align-items: center; gap: 8px;
+}
+
+.toast {
+  position: fixed; left: 50%; transform: translateX(-50%);
+  bottom: calc(env(safe-area-inset-bottom, 20px) + 92px);
+  background: var(--key); color: var(--on-key);
+  padding: 10px 16px; border-radius: 999px; font-size: 13px; font-weight: 600;
+  opacity: 0; pointer-events: none; transition: opacity 180ms ease-out; z-index: 200;
+  white-space: nowrap;
+}
+.toast.show { opacity: 1; }
+.hide { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <img src="logo.png" alt="소리결 스튜디오" width="46" height="46" style="border-radius:13px;display:block;flex-shrink:0;box-shadow:0 4px 12px rgba(26,29,43,0.10);">
+      <div>
+        <h1 style="line-height:1.1;">소리결 스튜디오</h1>
+        <div class="brand-sub" style="margin-top:2px;">Sooy Song Studio · 노래 주문 · 보컬 프리셋 · 가사 싱크</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="seg" role="tablist">
+    <button class="active" data-tab="order">노래 주문</button>
+    <button data-tab="lyrics">가사</button>
+    <button data-tab="sync">가사 싱크</button>
+    <button data-tab="songs">내 노래방</button>
+  </div>
+
+  <!-- TAB 1: ORDER STUDIO -->
+  <div id="tab-order">
+    <div class="card">
+      <div class="card-title">
+        <span>저장한 보컬 스타일 프리셋</span>
+        <button class="btn btn-sm" id="savePresetBtn">+ 현재 설정 저장</button>
+      </div>
+      <div class="muted" style="margin-bottom:10px;">마음에 들었던 보컬·장르 조합을 저장해 두고, 다음 곡 주문할 때 한 번에 불러오세요. (※ 실제 음색 복제는 안 되며, 스타일 조합을 저장해요.)</div>
+      <div id="presetList"></div>
+    </div>
+
+    <div class="card">
+      <div class="field">
+        <label for="sTitle">곡 제목 / 주제</label>
+        <input class="input" id="sTitle" placeholder="예: 2027 신년 여행 기념곡">
+      </div>
+      <div class="field">
+        <label>언어</label>
+        <div class="chips" id="cLang"></div>
+      </div>
+      <div class="field">
+        <label>장르·스타일</label>
+        <div class="chips" id="cGenre"></div>
+      </div>
+      <div class="field">
+        <label>보컬 구성</label>
+        <div class="chips" id="cVocal"></div>
+      </div>
+      <div class="field">
+        <label>분위기</label>
+        <div class="chips" id="cMood"></div>
+      </div>
+      <div class="field">
+        <label for="sMust">꼭 넣을 표현 / 사연</label>
+        <textarea class="input" id="sMust" placeholder="예: 긴 세월에도 바래지 않는 결 / 장소·사람·추억 이야기"></textarea>
+      </div>
+      <div class="field">
+        <label for="sAvoid">빼고 싶은 표현</label>
+        <input class="input" id="sAvoid" placeholder="예: 진부한 '우정', '그대', '너' 빼기">
+      </div>
+      <div class="field">
+        <label for="sLyrics">가사 초안 (선택)</label>
+        <textarea class="input" id="sLyrics" placeholder="직접 써 둔 가사가 있으면 여기에 붙여 주세요"></textarea>
+      </div>
+
+      <a class="btn btn-primary" id="sendOrderLink" href="prompt:Sooy Song Studio에 저장한 노래 주문서대로 새 노래를 만들어 줘!">다래에게 이 설정으로 노래 만들어 달라기</a>
+      <div class="muted" style="margin-top:8px;text-align:center;">누르면 지금 고른 설정이 다래에게 전달돼 실제 MP3 노래를 만들어 드려요.</div>
+    </div>
+  </div>
+
+  <!-- TAB: LYRICS LIBRARY -->
+  <div id="tab-lyrics" class="hide">
+    <div class="card">
+      <div class="card-title">
+        <span>전체 가사 모음</span>
+        <span class="muted" id="lyricsCount">14곡 수록</span>
+      </div>
+      <input class="input" id="lyricsSearch" placeholder="제목이나 가사 구절 검색 (예: 결, snow, BGC, 빛)" style="margin-bottom:10px;">
+      <div class="chips" id="lyricsLangChips" style="margin-bottom:8px;">
+        <button type="button" class="chip active" data-ll="all">전체 14</button>
+        <button type="button" class="chip" data-ll="영어">영어 11</button>
+        <button type="button" class="chip" data-ll="스페인어">스페인어 3</button>
+      </div>
+      <div class="chips" id="lyricsModeChips" style="margin-bottom:4px;">
+        <button type="button" class="chip active" data-lm="both">원문 + 한글</button>
+        <button type="button" class="chip" data-lm="orig">원문만</button>
+        <button type="button" class="chip" data-lm="ko">한글만</button>
+      </div>
+      <div class="lyrics-now-bar" id="lyricsNowBar">
+        <button type="button" class="btn btn-sm" id="lyricsMiniPlayBtn">▶ 재생</button>
+        <div style="flex:1;min-width:0;">
+          <div class="muted" id="lyricsNowTitle" style="font-size:12px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">재생 중인 곡 없음</div>
+          <input type="range" id="lyricsNowSeek" min="0" max="100" step="0.1" value="0" style="width:100%;margin:2px 0 0;accent-color:var(--accent);">
+        </div>
+        <div class="muted" id="lyricsNowTime" style="font-size:11px;font-family:'JetBrains Mono',ui-monospace,monospace;flex-shrink:0;">00:00</div>
+      </div>
+    </div>
+    <div id="lyricsLibList"></div>
+    <div class="muted" style="text-align:center;margin:8px 0 18px;">14곡 모두 원문 + 한글 번역이 들어 있어요.</div>
+  </div>
+
+  <!-- TAB 2: LYRIC SYNC STUDIO -->
+  <div id="tab-sync" class="hide">
+    <div class="card">
+      <div class="card-title">
+        <span>1. 노래 고르기</span>
+        <label class="btn btn-sm" style="cursor:pointer;">
+          내 MP3 불러오기
+          <input type="file" id="syncFileInput" accept="audio/*" style="display:none;">
+        </label>
+      </div>
+      <div class="chips" id="syncSongChips" style="margin-bottom:10px;"></div>
+
+      <div class="audio-bar">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+          <div>
+            <div class="muted" id="syncNowTitle">0110 · Christmas Night, Year's End</div>
+            <div class="time-big" id="syncClock">00:00.0</div>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button class="btn btn-sm" id="syncPlayBtn">▶ 재생</button>
+            <button class="btn btn-sm" id="syncResetBtn">처음</button>
+          </div>
+        </div>
+        <input type="range" id="syncSeek" min="0" max="100" step="0.1" value="0" style="width:100%;margin-top:8px;accent-color:var(--accent);">
+      </div>
+
+      <div class="muted" style="margin-bottom:6px;">재생하면서 <strong>노래에서 다음 줄이 들리는 순간</strong> 아래 주황색 버튼을 톡 누르세요!</div>
+      <button class="tap-btn" id="tapStampBtn">지금! (1번째 줄 찍기)</button>
+      <div class="row2">
+        <button class="btn btn-sm" id="undoStampBtn">방금 찍은 줄 취소</button>
+        <button class="btn btn-sm" id="clearStampsBtn">시간 전체 초기화</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>2. 가사 줄별 싱크</span>
+        <button class="btn btn-sm" id="toggleEditLyricsBtn">가사 편집</button>
+      </div>
+      <div id="lyricsEditorBox" class="hide" style="margin-bottom:12px;">
+        <textarea class="input" id="lyricsRawInput" style="min-height:140px;" placeholder="한 줄에 가사 한 줄씩 입력하세요"></textarea>
+        <button class="btn btn-sm btn-primary" id="applyLyricsBtn" style="margin-top:8px;">가사 적용</button>
+      </div>
+      <div id="lyricList"></div>
+    </div>
+
+    <div class="card">
+      <div class="row2" style="margin-bottom:8px;">
+        <a class="btn btn-sm" id="downloadSrtLink" download="Sooy_Sync.srt" href="#">SRT 자막 저장</a>
+        <a class="btn btn-sm" id="downloadTxtLink" download="Sooy_Sync.txt" href="#">시간표 TXT 저장</a>
+      </div>
+      <a class="btn btn-primary" id="sendSyncLink" href="prompt:Sooy Song Studio에서 맞춘 가사 싱크 시간으로 칼싱크 자막 영상을 다시 만들어 줘!">싱크 결과 다래에게 보내서 영상 만들기</a>
+      <div class="muted" style="margin-top:8px;text-align:center;">누르면 찍어 둔 0.1초 단위 시간이 그대로 다래에게 저장돼, 바로 칼싱크 MP4 영상을 만들 수 있어요.</div>
+    </div>
+  </div>
+
+  <!-- TAB 3: MY SONGS -->
+  <div id="tab-songs" class="hide">
+    <div class="card">
+      <div class="card-title">
+        <span>내 노래방 · BGC 14곡</span>
+        <button class="btn btn-sm btn-accent" id="playAllBtn">전체 연속 재생</button>
+      </div>
+      <div class="chips" id="songLangFilter" style="margin-bottom:10px;">
+        <button type="button" class="chip active" data-lf="all">전체 14</button>
+        <button type="button" class="chip" data-lf="영어">영어 11</button>
+        <button type="button" class="chip" data-lf="스페인어">스페인어 3</button>
+      </div>
+      <div class="audio-bar" style="margin-bottom:12px;">
+        <div class="muted" id="roomNowTitle" style="font-weight:700;color:var(--text);margin-bottom:6px;">재생할 곡을 눌러 주세요</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn btn-sm" id="roomPrevBtn">◀ 이전</button>
+          <button class="btn btn-sm btn-primary" id="roomPlayBtn" style="width:auto;min-width:84px;">▶ 재생</button>
+          <button class="btn btn-sm" id="roomNextBtn">다음 ▶</button>
+        </div>
+      </div>
+      <div id="mySongList"></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<audio id="studioAudio" preload="metadata" playsinline></audio>
+
+<script>
+const LANGS = ["한국어", "영어", "스페인어", "한·영 믹스"];
+const GENRES = ["아카펠라", "발라드", "보사노바", "인디 팝", "어쿠스틱 포크", "재즈 라운지"];
+const VOCALS = ["여성 솔로", "남성 중저음", "남녀 듀엣", "혼성 화음"];
+const MOODS = ["따뜻하고 포근한", "서정적·여운", "클라이맥스 감동", "경쾌하고 산뜻한", "담백하고 잔잔한"];
+
+const BUILTIN_SONGS = [
+  { id: "0101", title: "0101 · Winter in Hongcheon (복계천)", src: "audio/0101.mp3", lang: "영어" },
+  { id: "0102", title: "0102 · Winter Light", src: "audio/0102.mp3", lang: "영어" },
+  { id: "0103", title: "0103 · Winter Light (Climax)", src: "audio/0103.mp3", lang: "영어" },
+  { id: "0104", title: "0104 · That's Our Christmas", src: "audio/0104.mp3", lang: "영어" },
+  { id: "0105", title: "0105 · Christmas (Baritone)", src: "audio/0105.mp3", lang: "영어" },
+  { id: "0106", title: "0106 · Christmas (Hook)", src: "audio/0106.mp3", lang: "영어" },
+  { id: "0107", title: "0107 · Christmas (Cozy)", src: "audio/0107.mp3", lang: "영어" },
+  { id: "0108", title: "0108 · Home To Me", src: "audio/0108.mp3", lang: "영어" },
+  { id: "0109", title: "0109 · Starlight Year End", src: "audio/0109.mp3", lang: "영어" },
+  { id: "0110", title: "0110 · Christmas Night, Year's End", src: "audio/0110.mp3", lang: "영어" },
+  { id: "0111", title: "0111 · Warmth in the White Winter", src: "audio/0111.mp3", lang: "영어" },
+  { id: "0201", title: "0201 · Calidez en la Nieve (보사)", src: "audio/0201.mp3", lang: "스페인어" },
+  { id: "0202", title: "0202 · La Misma Luz (인디 팝)", src: "audio/0202.mp3", lang: "스페인어" },
+  { id: "0203", title: "0203 · Calidez en la Nieve (아카펠라)", src: "audio/0203.mp3", lang: "스페인어" }
+];
+
+const DEFAULT_LYRICS_0110 = [
+  "Underneath a sky of silver stars",
+  "We gathered close from near and far",
+  "Seven names we carried through the years",
+  "Shared the quiet joy and wiped the tears",
+  "By the firelight of Christmas night",
+  "Old familiar laughter feels so bright",
+  "Oh, B-G-C, under the starlight",
+  "We hold our thread through winter's night",
+  "Sparks of gold across the winter sky",
+  "Watch the snowy mountains standing high",
+  "Oh, B-G-C, under the starlight",
+  "Another chapter gently closes",
+  "Yet the warmth between us never fades",
+  "Oh, B-G-C, under the starlight"
+].join("\n");
+
+const ORDER_KEY = "sooy_order_draft";
+const PRESET_PREFIX = "sooy_preset_";
+const SYNC_KEY = "sooy_sync_result";
+
+const audio = document.getElementById("studioAudio");
+let toastTimer;
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg; el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 1900);
+}
+function esc(s) { return String(s||"").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c])); }
+function fmtTime(sec) {
+  if (!isFinite(sec) || sec < 0) sec = 0;
+  const m = Math.floor(sec / 60), s = Math.floor(sec % 60), d = Math.floor((sec % 1) * 10);
+  return `${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}.${d}`;
+}
+function fmtSrt(sec) {
+  if (!isFinite(sec) || sec < 0) sec = 0;
+  const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = Math.floor(sec % 60), ms = Math.floor((sec % 1) * 1000);
+  return `${String(h).padStart(2,"0")}:${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")},${String(ms).padStart(3,"0")}`;
+}
+
+const LYRICS_LIBRARY = [
+  {
+    "id": "0101",
+    "lang": "영어",
+    "title": "0101 · Winter in Hongcheon (복계천)",
+    "subtitle": "홍천의 겨울 · 영어 아카펠라 (3:00)",
+    "lines": [
+      [
+        "From the hills of Yeongyang where our childhood began",
+        "우리의 어린 시절이 시작된 영양의 언덕에서"
+      ],
+      [
+        "Seven boys with bright eyes running hand in hand",
+        "맑은 눈망울로 손잡고 달리던 일곱 소년이"
+      ],
+      [
+        "Through the changing seasons, years flew far and wide",
+        "계절이 바뀌며 세월은 멀리 흘러갔고"
+      ],
+      [
+        "Different roads, different towns, still the same inside",
+        "서로 다른 길, 다른 마을에 살아도 마음속은 그대로예요"
+      ],
+      [
+        "Every year we gather, keeping promises true",
+        "해마다 우리는 약속을 지키며 다시 모이고"
+      ],
+      [
+        "Now our seven grew to fourteen, love made strong and new",
+        "이제 일곱이 열넷으로 자라 마음은 더 깊어졌어요"
+      ],
+      [
+        "December twenty-fifth to twenty-seventh night",
+        "12월 25일부터 27일 밤까지"
+      ],
+      [
+        "Hongcheon mountains glowing under winter light",
+        "겨울빛 아래 반짝이는 홍천의 산들"
+      ],
+      [
+        "Oh, raise a glass to Bokgyecheon",
+        "오, 복계천을 위해 잔을 들어 올려요"
+      ],
+      [
+        "Under the Vivaldi snow",
+        "비발디파크의 눈발 아래에서"
+      ],
+      [
+        "Thirteen hearts around the table",
+        "식탁을 둘러싼 열셋의 마음"
+      ],
+      [
+        "Warm as candlelight aglow",
+        "타오르는 촛불처럼 따뜻해요"
+      ],
+      [
+        "From the slopes of white and silver",
+        "새하얗고 은빛인 슬로프에서"
+      ],
+      [
+        "To the golden carousel",
+        "황금빛 회전목마까지"
+      ],
+      [
+        "Through the years we keep on laughing",
+        "세월이 흘러도 우리는 계속 웃어요"
+      ],
+      [
+        "Closer than words can tell",
+        "말로 다할 수 없을 만큼 가까워요"
+      ],
+      [
+        "And to the one who could not be here tonight",
+        "오늘 밤 함께하지 못한 한 친구에게"
+      ],
+      [
+        "We save a chair, we send our love and light",
+        "자리를 남겨 두고 사랑과 빛을 보내요"
+      ],
+      [
+        "Sizzling dinner table, stories flowing free",
+        "지글거리는 저녁 식탁, 끊이지 않는 이야기들"
+      ],
+      [
+        "Glasses lifted high in cozy harmony",
+        "포근한 화음 속에 높이 든 잔들"
+      ],
+      [
+        "Morning ridge so clear beneath a sapphire sky",
+        "사파이어빛 하늘 아래 맑게 트인 아침 능선"
+      ],
+      [
+        "Snowflakes drifting softly as we watched skiers fly",
+        "스키 타는 이들을 바라보며 흩날리는 눈송이"
+      ],
+      [
+        "Standing by the glasshouse where the river shines",
+        "강이 빛나는 온실 앞에 나란히 서서"
+      ],
+      [
+        "Capturing forever these old friends of mine",
+        "오래된 친구들과의 순간을 영원히 담아내요"
+      ],
+      [
+        "From Chuseok in September to this Christmas snow",
+        "9월 추석에서 이번 크리스마스 눈길까지"
+      ],
+      [
+        "Every mile between us disappears when we say hello",
+        "인사를 나누는 순간 우리 사이 거리는 사라져요"
+      ],
+      [
+        "Half a lifetime later, still the best of friends",
+        "반평생이 흘러도 여전히 가장 좋은 친구들"
+      ],
+      [
+        "A circle built on kindness that never, ever ends",
+        "다정함으로 쌓아 올린, 결코 끝나지 않는 인연"
+      ],
+      [
+        "Oh, sing it out for Bokgyecheon",
+        "오, 복계천을 위해 크게 노래해요"
+      ],
+      [
+        "Hear our voices climb the night",
+        "밤하늘로 퍼져 오르는 우리 목소리"
+      ],
+      [
+        "Fourteen souls forever connected",
+        "영원히 이어진 열넷의 마음"
+      ],
+      [
+        "Shining in the winter white",
+        "하얀 겨울 속에서 반짝여요"
+      ],
+      [
+        "Raise your cup, hold this moment",
+        "잔을 들고 이 순간을 간직해요"
+      ],
+      [
+        "Let the silver echoes ring",
+        "은빛 메아리가 울려 퍼지게 해요"
+      ],
+      [
+        "Yeongyang to Hongcheon, side by side",
+        "영양에서 홍천까지, 늘 나란히"
+      ],
+      [
+        "Bokgyecheon... Merry Christmas, see you next time.",
+        "복계천… 메리 크리스마스, 다음에 또 만나요."
+      ]
+    ]
+  },
+  {
+    "id": "0102",
+    "lang": "영어",
+    "title": "0102 · Winter Light",
+    "subtitle": "겨울빛 · 영어 아카펠라 힐링 발라드 (2:57)",
+    "lines": [
+      [
+        "A long year folds its heavy wings",
+        "길었던 한 해가 무거운 날개를 접고"
+      ],
+      [
+        "Outside the window, softly snows",
+        "창밖에는 조용히 눈이 내려요"
+      ],
+      [
+        "We come from quiet, distant towns",
+        "각자 멀리 떨어진 조용한 마을에서 와서"
+      ],
+      [
+        "With tired hands and stories untold",
+        "지친 손과 아직 못다 한 이야기를 안고"
+      ],
+      [
+        "Yet the moment our voices meet",
+        "하지만 목소리가 마주치는 그 순간"
+      ],
+      [
+        "The cold begins to melt away",
+        "차가웠던 공기가 녹아내리기 시작해요"
+      ],
+      [
+        "Some friendships never ask for much",
+        "어떤 인연은 많은 것을 바라지 않아요"
+      ],
+      [
+        "They simply keep the lantern lit",
+        "그저 등불이 꺼지지 않게 지켜 줄 뿐이죠"
+      ],
+      [
+        "Here in the warmth of BGC",
+        "여기 BGC의 온기 속에서"
+      ],
+      [
+        "Time slows down enough to breathe",
+        "숨을 고를 만큼 시간이 천천히 흘러요"
+      ],
+      [
+        "Silver bells and quiet laughter",
+        "은빛 종소리와 잔잔한 웃음소리"
+      ],
+      [
+        "Every sorrow gently eased",
+        "모든 슬픔이 부드럽게 덜어져요"
+      ],
+      [
+        "Fourteen hearts, though one is far",
+        "열넷의 마음, 한 친구는 멀리 있어도"
+      ],
+      [
+        "Held together by the same soft star",
+        "같은 부드러운 별 아래 이어져 있어요"
+      ],
+      [
+        "No need for grand or spoken vows",
+        "거창한 약속도, 굳이 꺼낼 맹세도 없이"
+      ],
+      [
+        "We find our peace inside the now",
+        "바로 지금 이 순간에서 평안을 찾아요"
+      ],
+      [
+        "A table glowing in the dark",
+        "어둠 속에서 환히 빛나는 식탁"
+      ],
+      [
+        "Familiar eyes that understand",
+        "말하지 않아도 알아주는 익숙한 눈빛"
+      ],
+      [
+        "We trade the weight we carried here",
+        "여기까지 지고 온 무게를 내려놓고"
+      ],
+      [
+        "For gentle grace and open hands",
+        "부드러운 다정함과 열린 손을 나눠요"
+      ],
+      [
+        "Outside the ridge lies calm and white",
+        "창밖 능선은 고요하고 새하얗고"
+      ],
+      [
+        "Inside, our oldest melodies rise",
+        "이 안에서는 가장 오래된 멜로디가 피어나요"
+      ],
+      [
+        "Seasons turn and hair turns silver",
+        "계절이 돌고 머리카락이 희어져도"
+      ],
+      [
+        "Still the same light draws us home",
+        "여전히 같은 빛이 우리를 이곳으로 이끌어요"
+      ],
+      [
+        "When the winter feels too quiet",
+        "겨울이 유난히 적막하게 느껴질 때도"
+      ],
+      [
+        "We are never quite alone",
+        "우리는 결코 혼자가 아니에요"
+      ],
+      [
+        "Peace upon our weary roads",
+        "지친 길 위에 평안이 머물기를"
+      ],
+      [
+        "BGC… until we meet again.",
+        "BGC… 다시 만날 그날까지."
+      ]
+    ]
+  },
+  {
+    "id": "0103",
+    "lang": "영어",
+    "title": "0103 · Winter Light (Climax)",
+    "subtitle": "겨울빛 클라이맥스 · 영어 아카펠라 (3:30)",
+    "lines": [
+      [
+        "A long year folds its heavy wings",
+        "길었던 한 해가 무거운 날개를 접고"
+      ],
+      [
+        "Outside the window, softly snows",
+        "창밖에는 조용히 눈이 내려요"
+      ],
+      [
+        "We come from quiet, distant towns",
+        "각자 멀리 떨어진 조용한 마을에서 와서"
+      ],
+      [
+        "With tired hands and stories untold",
+        "지친 손과 아직 못다 한 이야기를 안고"
+      ],
+      [
+        "Yet the moment our voices meet",
+        "하지만 목소리가 마주치는 그 순간"
+      ],
+      [
+        "The cold begins to melt away",
+        "차가웠던 공기가 녹아내리기 시작해요"
+      ],
+      [
+        "Here in the warmth of BGC",
+        "여기 BGC의 온기 속에서"
+      ],
+      [
+        "Time slows down enough to breathe",
+        "숨을 고를 만큼 시간이 천천히 흘러요"
+      ],
+      [
+        "Fourteen hearts, though one is far",
+        "열넷의 마음, 한 친구는 멀리 있어도"
+      ],
+      [
+        "Held together by the same soft star",
+        "같은 부드러운 별 아래 이어져 있어요"
+      ],
+      [
+        "Seasons turn and hair turns silver!",
+        "계절이 돌고 머리카락이 희어져도!"
+      ],
+      [
+        "Still the same light draws us home!",
+        "여전히 같은 빛이 우리를 집으로 이끌어요!"
+      ],
+      [
+        "Through the storm and through the winter!",
+        "거친 바람과 긴 겨울을 지나서도!"
+      ],
+      [
+        "We are NEVER, EVER alone!",
+        "우리는 결코, 결코 혼자가 아니에요!"
+      ],
+      [
+        "OH, HERE IN THE WARMTH OF BGC!",
+        "오, 여기 BGC의 온기 속에서!"
+      ],
+      [
+        "LET THIS CHRISTMAS LIFT US HIGH!",
+        "이 크리스마스가 우리를 높이 들어 올리길!"
+      ],
+      [
+        "FOURTEEN VOICES, ONE BRIGHT SONG",
+        "열넷의 목소리, 하나의 밝은 노래"
+      ],
+      [
+        "ECHOING ACROSS THE WINTER SKY!",
+        "겨울 하늘 너머로 울려 퍼져요!"
+      ],
+      [
+        "Oh, we are never alone!",
+        "오, 우리는 결코 혼자가 아니에요!"
+      ],
+      [
+        "BGC! Our light, our home!",
+        "BGC! 우리의 빛, 우리의 집!"
+      ],
+      [
+        "Peace upon our weary roads...",
+        "지친 길 위에 평안이 머물기를…"
+      ],
+      [
+        "BGC... until we meet again.",
+        "BGC… 다시 만날 그날까지."
+      ]
+    ]
+  },
+  {
+    "id": "0104",
+    "lang": "영어",
+    "title": "0104 · That's Our Christmas",
+    "subtitle": "우리의 크리스마스 · 남성 리드 혼성 아카펠라",
+    "lines": [
+      [
+        "Here in the warmth of BGC",
+        "여기 BGC의 온기 속에서"
+      ],
+      [
+        "Time slows down enough to breathe",
+        "숨을 고를 만큼 시간이 천천히 흘러요"
+      ],
+      [
+        "Silver bells and quiet laughter",
+        "은빛 종소리와 잔잔한 웃음소리"
+      ],
+      [
+        "Every sorrow gently eased",
+        "모든 슬픔이 부드럽게 덜어져요"
+      ],
+      [
+        "Fourteen hearts, though one is far",
+        "열넷의 마음, 한 친구는 멀리 있어도"
+      ],
+      [
+        "Held together by the same soft star",
+        "같은 부드러운 별 아래 이어져 있어요"
+      ],
+      [
+        "A table glowing in the dark",
+        "어둠 속에서 환히 빛나는 식탁"
+      ],
+      [
+        "Familiar eyes that understand",
+        "말하지 않아도 알아주는 익숙한 눈빛"
+      ],
+      [
+        "We trade the weight we carried here",
+        "여기까지 지고 온 무게를 내려놓고"
+      ],
+      [
+        "For gentle grace and open hands",
+        "부드러운 다정함과 열린 손을 나눠요"
+      ],
+      [
+        "Seasons turn and hair turns silver!",
+        "계절이 돌고 머리카락이 희어져도!"
+      ],
+      [
+        "Still the same light draws us home!",
+        "여전히 같은 빛이 우리를 집으로 이끌어요!"
+      ],
+      [
+        "Through the storm and through the winter—",
+        "거친 바람과 긴 겨울을 지나서도—"
+      ],
+      [
+        "We are NEVER, EVER alone!",
+        "우리는 결코, 결코 혼자가 아니에요!"
+      ],
+      [
+        "OH, THAT'S THE WARMTH OF BGC!",
+        "오, 그게 바로 BGC의 온기예요!"
+      ],
+      [
+        "FOURTEEN VOICES, ONE BRIGHT SONG",
+        "열넷의 목소리, 하나의 밝은 노래"
+      ],
+      [
+        "SHINING THROUGH THE WINTER SKY!",
+        "겨울 하늘을 환히 비추어요!"
+      ],
+      [
+        "Merry Christmas, BGC!",
+        "메리 크리스마스, BGC!"
+      ],
+      [
+        "BGC... Merry Christmas to us all.",
+        "BGC… 우리 모두에게 메리 크리스마스."
+      ]
+    ]
+  },
+  {
+    "id": "0105",
+    "lang": "영어",
+    "title": "0105 · Christmas (Baritone)",
+    "subtitle": "우리의 크리스마스 · 중저음 바리톤 리드 & 혼성 화음",
+    "lines": [
+      [
+        "Some friendships never ask for much",
+        "어떤 인연은 많은 것을 바라지 않아요"
+      ],
+      [
+        "They simply keep the lantern lit",
+        "그저 등불이 꺼지지 않게 지켜 줄 뿐이죠"
+      ],
+      [
+        "Here in the warmth of BGC",
+        "여기 BGC의 온기 속에서"
+      ],
+      [
+        "Time slows down enough to breathe",
+        "숨을 고를 만큼 시간이 천천히 흘러요"
+      ],
+      [
+        "Fourteen hearts, though one is far",
+        "열넷의 마음, 한 친구는 멀리 있어도"
+      ],
+      [
+        "Held together by the same soft star",
+        "같은 부드러운 별 아래 이어져 있어요"
+      ],
+      [
+        "A table glowing in the dark",
+        "어둠 속에서 환히 빛나는 식탁"
+      ],
+      [
+        "Familiar eyes that understand",
+        "말하지 않아도 알아주는 익숙한 눈빛"
+      ],
+      [
+        "Seasons turn and hair turns silver!",
+        "계절이 돌고 머리카락이 희어져도!"
+      ],
+      [
+        "Still the same light draws us home!",
+        "여전히 같은 빛이 우리를 집으로 이끌어요!"
+      ],
+      [
+        "We are NEVER, EVER alone!",
+        "우리는 결코, 결코 혼자가 아니에요!"
+      ],
+      [
+        "OH, THAT'S THE WARMTH OF BGC!",
+        "오, 그게 바로 BGC의 온기예요!"
+      ],
+      [
+        "Merry Christmas, BGC!",
+        "메리 크리스마스, BGC!"
+      ],
+      [
+        "Our light, our home, never alone!",
+        "우리의 빛, 우리의 집, 결코 혼자가 아니에요!"
+      ],
+      [
+        "Peace upon our weary roads...",
+        "지친 길 위에 평안이 머물기를…"
+      ],
+      [
+        "BGC... Merry Christmas to us all.",
+        "BGC… 우리 모두에게 메리 크리스마스."
+      ]
+    ]
+  },
+  {
+    "id": "0106",
+    "lang": "영어",
+    "title": "0106 · Stay Warm With Me (Hook)",
+    "subtitle": "내 곁에서 따뜻하게 · 남성 듀엣 훅 아카펠라",
+    "lines": [
+      [
+        "A long year folds its heavy wings",
+        "긴 한 해가 무거운 날개를 접어요"
+      ],
+      [
+        "Outside the window, softly snows",
+        "창밖에는 눈이 조용히 내려요"
+      ],
+      [
+        "From distant towns with tired hands",
+        "먼 동네에서 지친 손을 안고"
+      ],
+      [
+        "We gather where the warm light glows",
+        "따뜻한 불빛이 비추는 이곳에 모여요"
+      ],
+      [
+        "The second that our voices meet",
+        "우리의 목소리가 마주치는 그 순간"
+      ],
+      [
+        "The winter chill begins to fade",
+        "겨울 추위가 스르르 녹아 내려요"
+      ],
+      [
+        "Some friendships never ask for much",
+        "어떤 인연은 많은 걸 바라지 않아요"
+      ],
+      [
+        "They keep the lantern burning bright",
+        "그저 등불을 환하게 지켜 줄 뿐이에요"
+      ],
+      [
+        "Oh, B-G-C, stay warm with me",
+        "오, BGC, 내 곁에서 따뜻하게 머물러요"
+      ],
+      [
+        "Through the snow and through the years",
+        "내리는 눈과 흐르는 세월을 지나며"
+      ],
+      [
+        "Every laugh becomes a melody",
+        "우리의 웃음 하나하나가 멜로디가 되어"
+      ],
+      [
+        "Wiping away the quiet tears",
+        "조용한 눈물까지 닦아 주어요"
+      ],
+      [
+        "Fourteen hearts, though one is far",
+        "열넷의 마음, 한 친구는 멀리 있어도"
+      ],
+      [
+        "Shining underneath the Christmas star",
+        "크리스마스 별빛 아래 함께 반짝여요"
+      ],
+      [
+        "Together now, we are home again",
+        "지금 함께 있으니 다시 집으로 돌아온 것 같아요"
+      ],
+      [
+        "Merry Christmas to my oldest friends",
+        "가장 오래된 친구들에게 메리 크리스마스"
+      ],
+      [
+        "A table glowing in the dark",
+        "어둠 속에서 환히 빛나는 식탁"
+      ],
+      [
+        "Familiar eyes that understand",
+        "말하지 않아도 알아주는 익숙한 눈빛"
+      ],
+      [
+        "Outside the ridge lies calm and white",
+        "창밖 능선은 고요하고 새하얗고"
+      ],
+      [
+        "Inside, our favorite song takes flight",
+        "이 안에서는 우리가 아끼는 노래가 날아올라요"
+      ],
+      [
+        "Seasons turn and hair turns silver",
+        "계절이 돌고 머리카락이 희어져도"
+      ],
+      [
+        "Still the same warm light calls us home",
+        "여전히 같은 따뜻한 빛이 우리를 불러요"
+      ],
+      [
+        "We are never, never alone!",
+        "우리는 결코, 결코 혼자가 아니에요!"
+      ],
+      [
+        "B-G-C, stay warm with me...",
+        "BGC, 내 곁에서 따뜻하게 머물러요…"
+      ],
+      [
+        "Merry Christmas, my oldest friends.",
+        "메리 크리스마스, 나의 오래된 친구들아."
+      ]
+    ]
+  },
+  {
+    "id": "0107",
+    "lang": "영어",
+    "title": "0107 · Ba-da-da, B-G-C (Cozy)",
+    "subtitle": "바다다 BGC · 코지 그루브 아카펠라",
+    "lines": [
+      [
+        "Snow outside the windowpane",
+        "창문 너머로 내리는 눈"
+      ],
+      [
+        "Warm cups ringing once again",
+        "다시 한 번 부딪히는 따뜻한 찻잔"
+      ],
+      [
+        "Different towns, a busy year",
+        "서로 다른 도시, 분주했던 한 해"
+      ],
+      [
+        "Funny how we disappear",
+        "어느새 바쁘게 흩어져 지내다가도"
+      ],
+      [
+        "Then we meet and just like that",
+        "다시 만나기만 하면 언제 그랬냐는 듯"
+      ],
+      [
+        "Time goes rolling right on back",
+        "시간이 금세 그때로 되돌아가요"
+      ],
+      [
+        "Ba-da-da, B-G-C",
+        "바다다, BGC"
+      ],
+      [
+        "You feel just like home to me",
+        "당신들은 정말 내 집처럼 편안해요"
+      ],
+      [
+        "Cold December, hearts so bright",
+        "추운 12월, 마음만은 이토록 환하게"
+      ],
+      [
+        "Laughing through a winter night",
+        "겨울밤 내내 웃음이 끊이지 않아요"
+      ],
+      [
+        "Fourteen strong, and one away",
+        "든든한 열넷, 한 친구는 멀리 있지만"
+      ],
+      [
+        "Still we sing for you today",
+        "오늘도 그 친구를 위해 함께 노래해요"
+      ],
+      [
+        "Ba-da-da, B-G-C",
+        "바다다, BGC"
+      ],
+      [
+        "Best kind of company",
+        "세상에서 가장 좋은 친구들"
+      ],
+      [
+        "No big speeches, nothing grand",
+        "거창한 연설도, 대단한 말도 없이"
+      ],
+      [
+        "Just old friends who understand",
+        "그저 마음을 알아주는 오래된 친구들"
+      ],
+      [
+        "Heavy days fall off our shoulders",
+        "무거웠던 날들은 어깨에서 흘러내리고"
+      ],
+      [
+        "Smiling though we are getting older",
+        "나이가 들어도 우리는 여전히 웃어요"
+      ],
+      [
+        "Keep the kettle on the flame",
+        "주전자의 온기를 계속 데워 두어요"
+      ],
+      [
+        "Every year we feel the same",
+        "해마다 우리는 똑같은 마음을 느껴요"
+      ],
+      [
+        "Years go by so fast, you know",
+        "세월이 참 빠르게 흘러가지만"
+      ],
+      [
+        "Still we meet beneath the snow",
+        "여전히 눈빛 아래 다시 만나요"
+      ],
+      [
+        "Same old jokes, the same old song",
+        "예전 농담 그대로, 예전 노래 그대로"
+      ],
+      [
+        "Right here is where we all belong",
+        "바로 이곳이 우리 모두가 속한 자리예요"
+      ]
+    ]
+  },
+  {
+    "id": "0108",
+    "lang": "영어",
+    "title": "0108 · Oh, B-G-C (Home To Me)",
+    "subtitle": "집 같은 BGC · 스윗 그루브 아카펠라",
+    "lines": [
+      [
+        "Snow outside the windowpane",
+        "창문 너머로 내리는 눈"
+      ],
+      [
+        "Warm cups ringing once again",
+        "다시 한 번 부딪히는 따뜻한 찻잔"
+      ],
+      [
+        "Different towns, a busy year",
+        "서로 다른 도시, 분주했던 한 해"
+      ],
+      [
+        "Then we meet and just like that",
+        "다시 만나기만 하면 언제 그랬냐는 듯"
+      ],
+      [
+        "Time goes rolling right on back",
+        "시간이 금세 그때로 되돌아가요"
+      ],
+      [
+        "Oh, B-G-C, stay close to me",
+        "오, BGC, 늘 내 곁에 가까이 있어요"
+      ],
+      [
+        "You feel just like home to me",
+        "당신들은 정말 내 집처럼 편안해요"
+      ],
+      [
+        "Cold December, hearts so bright",
+        "추운 12월, 마음만은 이토록 환하게"
+      ],
+      [
+        "Laughing through a winter night",
+        "겨울밤 내내 웃음이 끊이지 않아요"
+      ],
+      [
+        "Fourteen strong, and one away",
+        "든든한 열넷, 한 친구는 멀리 있지만"
+      ],
+      [
+        "Still we sing for you today",
+        "오늘도 그 친구를 위해 함께 노래해요"
+      ],
+      [
+        "Oh, B-G-C, yes, B-G-C",
+        "오, BGC, 그래요 BGC"
+      ],
+      [
+        "Best kind of company",
+        "세상에서 가장 좋은 친구들"
+      ],
+      [
+        "No big speeches, nothing grand",
+        "거창한 연설도, 대단한 말도 없이"
+      ],
+      [
+        "Just old friends who understand",
+        "그저 마음을 알아주는 오래된 친구들"
+      ],
+      [
+        "Heavy days fall off our shoulders",
+        "무거웠던 날들은 어깨에서 흘러내리고"
+      ],
+      [
+        "Smiling though we are getting older",
+        "나이가 들어도 우리는 여전히 웃어요"
+      ],
+      [
+        "Years go by so fast, you know",
+        "세월이 참 빠르게 흘러가지만"
+      ],
+      [
+        "Still we meet beneath the snow",
+        "여전히 눈빛 아래 다시 만나요"
+      ],
+      [
+        "Same old jokes, the same old song",
+        "예전 농담 그대로, 예전 노래 그대로"
+      ],
+      [
+        "Right here is where we all belong",
+        "바로 이곳이 우리 모두가 속한 자리예요"
+      ],
+      [
+        "Oh, B-G-C... feel just like home to me",
+        "오, BGC… 정말 내 집처럼 편안해요"
+      ]
+    ]
+  },
+  {
+    "id": "0109",
+    "lang": "영어",
+    "title": "0109 · Under the Starlight",
+    "subtitle": "별빛 아래 · 연말 설산·불꽃놀이 코지 아카펠라 (2:39)",
+    "lines": [
+      [
+        "Underneath a sky of silver stars",
+        "은빛 별이 가득한 하늘 아래"
+      ],
+      [
+        "Where snowy mountains sleep in white",
+        "하얀 눈을 덮고 잠든 설산"
+      ],
+      [
+        "Oh, B-G-C, under the starlight",
+        "오, BGC, 이 별빛 아래에서"
+      ],
+      [
+        "Watch the fireworks bloom above",
+        "밤하늘에 피어오르는 불꽃을 바라봐요"
+      ],
+      [
+        "Fourteen hearts around the quiet mountain",
+        "고요한 산을 둘러싼 열넷의 마음"
+      ],
+      [
+        "Sharing warmth and grateful love",
+        "따뜻한 온기와 고마운 마음을 나눠요"
+      ],
+      [
+        "Even for the one who could not come",
+        "이번에 함께 못 온 한 친구 자리도"
+      ],
+      [
+        "We keep a place beside our glow",
+        "우리 온기 곁에 소중히 남겨 두어요"
+      ],
+      [
+        "As this old year softly slips away",
+        "저물어 가는 이 한 해의 끝에서"
+      ],
+      [
+        "We hold each other through the snow",
+        "하얀 눈 사이로 서로의 마음을 안아요"
+      ],
+      [
+        "Sparks of gold across the winter sky",
+        "겨울 밤하늘에 번지는 금빛 불꽃이"
+      ],
+      [
+        "Reflected bright in smiling eyes",
+        "웃는 눈동자마다 환히 비쳐요"
+      ],
+      [
+        "No need for promises or speeches",
+        "거창한 약속도 긴 말도 필요 없어요"
+      ],
+      [
+        "Just honest warmth that never dies",
+        "식지 않는 따뜻한 마음이면 충분하지요"
+      ],
+      [
+        "We laugh about the days gone by",
+        "지나온 날들을 함께 웃으며 추억하고"
+      ],
+      [
+        "And wish each other brighter springs",
+        "다가올 봄날이 더 밝기를 서로 빌어 줘요"
+      ],
+      [
+        "Another chapter gently closes",
+        "한 페이지가 조용히 닫히고"
+      ],
+      [
+        "Another dawn begins to rise",
+        "또 다른 새벽이 밝아 와요"
+      ],
+      [
+        "No matter where the new year takes us",
+        "새해가 우리를 어디로 이끌든"
+      ],
+      [
+        "We share the same bright winter skies",
+        "우리는 같은 겨울 하늘 아래 있어요"
+      ],
+      [
+        "Thank you, friends, before we go",
+        "헤어지기 전, 함께해 주어 고마워요"
+      ],
+      [
+        "Under the starlight... B-G-C",
+        "이 별빛 아래… BGC"
+      ],
+      [
+        "See you in the year to come.",
+        "다가오는 새해에 다시 만나요."
+      ]
+    ]
+  },
+  {
+    "id": "0110",
+    "lang": "영어",
+    "title": "0110 · Christmas Night, Year's End",
+    "subtitle": "크리스마스 밤, 한 해를 마무리하며 · 풀가사 42줄 · 실측 싱크 적용",
+    "lines": [
+      [
+        "Underneath a sky of silver stars",
+        "은빛 별이 가득한 하늘 아래"
+      ],
+      [
+        "Where snowy mountains sleep in white",
+        "하얀 눈을 덮고 잠든 설산"
+      ],
+      [
+        "We gather on this Christmas night",
+        "이 크리스마스 밤에 함께 모여"
+      ],
+      [
+        "To close another year behind us",
+        "또 한 해를 조용히 마무리하네"
+      ],
+      [
+        "From different roads, through busy days",
+        "서로 다른 길, 분주한 날들을 지나"
+      ],
+      [
+        "We found our way back home again",
+        "마음의 집으로 다시 돌아왔네"
+      ],
+      [
+        "Oh, B-G-C, under the starlight",
+        "오, BGC, 이 별빛 아래에서"
+      ],
+      [
+        "Watch the fireworks bloom above",
+        "밤하늘에 피어오르는 불꽃을 바라보네"
+      ],
+      [
+        "Fourteen hearts around the quiet mountain",
+        "고요한 산을 둘러싼 열넷의 마음"
+      ],
+      [
+        "Deepening this lasting love",
+        "오래도록 이어질 따뜻한 마음을 다지며"
+      ],
+      [
+        "Even for the one who could not come",
+        "이번에 함께 못 온 한 친구 자리도"
+      ],
+      [
+        "We save a seat beside our glow",
+        "우리 온기 곁에 소중히 남겨 두네"
+      ],
+      [
+        "As the year draws softly to its close",
+        "한 해가 조용히 저물어 갈 때"
+      ],
+      [
+        "We hold our friendship through the snow",
+        "하얀 눈 사이로 긴 세월에도 바래지 않는 결을 지켜 가네"
+      ],
+      [
+        "Sparks of gold across the winter sky",
+        "겨울 밤하늘에 번지는 금빛 불꽃이"
+      ],
+      [
+        "Reflected bright in smiling eyes",
+        "웃는 눈동자마다 환히 비치네"
+      ],
+      [
+        "No need for promises or speeches",
+        "거창한 약속도 긴 말도 필요 없네"
+      ],
+      [
+        "Just honest warmth that never dies",
+        "식지 않는 진솔한 온기면 충분하지"
+      ],
+      [
+        "We share the stories of the year",
+        "올 한 해의 이야기들을 나누고"
+      ],
+      [
+        "And wish each other brighter springs",
+        "더 밝은 봄날이 오기를 서로 빌어 주네"
+      ],
+      [
+        "Oh, B-G-C, under the starlight",
+        "오, BGC, 이 별빛 아래에서"
+      ],
+      [
+        "Watch the fireworks bloom above",
+        "밤하늘에 피어오르는 불꽃을 바라보네"
+      ],
+      [
+        "Fourteen hearts around the quiet mountain",
+        "고요한 산을 둘러싼 열넷의 마음"
+      ],
+      [
+        "Deepening this lasting love",
+        "오래도록 이어질 따뜻한 마음을 다지며"
+      ],
+      [
+        "Even for the one who could not come",
+        "이번에 함께 못 온 한 친구 자리도"
+      ],
+      [
+        "We save a seat beside our glow",
+        "우리 온기 곁에 소중히 남겨 두네"
+      ],
+      [
+        "As the year draws softly to its close",
+        "한 해가 조용히 저물어 갈 때"
+      ],
+      [
+        "We hold our friendship through the snow",
+        "하얀 눈 사이로 긴 세월에도 바래지 않는 결을 지켜 가네"
+      ],
+      [
+        "Another chapter gently closes",
+        "또 한 장의 페이지가 조용히 닫히고"
+      ],
+      [
+        "Another dawn begins to rise",
+        "또 다른 새벽이 밝아 오네"
+      ],
+      [
+        "No matter where the new year takes us",
+        "새해가 우리를 어디로 이끌든"
+      ],
+      [
+        "We share the same bright winter skies",
+        "우리는 같은 겨울 하늘 아래 함께 있네"
+      ],
+      [
+        "Oh, B-G-C, under the starlight",
+        "오, BGC, 이 별빛 아래에서"
+      ],
+      [
+        "Watch the fireworks bloom above",
+        "밤하늘에 피어오르는 불꽃을 바라보네"
+      ],
+      [
+        "Fourteen hearts around the quiet mountain",
+        "고요한 산을 둘러싼 열넷의 마음"
+      ],
+      [
+        "Deepening this lasting love",
+        "오래도록 이어질 따뜻한 마음을 다지며"
+      ],
+      [
+        "Even for the one who could not come",
+        "이번에 함께 못 온 한 친구 자리도"
+      ],
+      [
+        "We save a seat beside our glow",
+        "우리 온기 곁에 소중히 남겨 두네"
+      ],
+      [
+        "As the year draws softly to its close",
+        "한 해가 조용히 저물어 갈 때"
+      ],
+      [
+        "Thank you, friends, before we go",
+        "헤어지기 전, 함께해 주어 고마워요"
+      ],
+      [
+        "Under the starlight... B-G-C",
+        "이 별빛 아래... BGC"
+      ],
+      [
+        "See you in the year to come.",
+        "다가오는 새해에 다시 만나요."
+      ]
+    ]
+  },
+  {
+    "id": "0111",
+    "lang": "영어",
+    "title": "0111 · Warmth in the White Winter",
+    "subtitle": "하얀 겨울 속 온기 · 영어 코지 아카펠라 (2:45)",
+    "lines": [
+      [
+        "White snow falling on the mountain slopes",
+        "산비탈 슬로프 위로 하얀 눈이 내리고"
+      ],
+      [
+        "Crisp winter air, a sky of silver stars",
+        "맑고 차가운 겨울 공기, 은빛 별빛의 하늘"
+      ],
+      [
+        "We gathered on this quiet Christmas night",
+        "우리는 이 조용한 크리스마스 밤에 모여"
+      ],
+      [
+        "To close another year and leave the miles afar",
+        "먼 거리를 접고 또 한 해를 마무리해요"
+      ],
+      [
+        "The ridges gleam in pure and endless white",
+        "끝없이 펼쳐진 새하얀 능선이 반짝이지만"
+      ],
+      [
+        "Yet here beside each other, everything feels bright",
+        "이렇게 곁에 있으니 모든 게 환하게 느껴져요"
+      ],
+      [
+        "Oh, B-G-C, in the coldest white winter",
+        "오, BGC, 가장 추운 하얀 겨울에도"
+      ],
+      [
+        "When we are together, my heart grows warm",
+        "우리가 함께하면 마음이 따뜻해져요"
+      ],
+      [
+        "Soft white snow and fireworks glowing above us",
+        "부드러운 흰 눈과 하늘 위 피어오르는 불꽃"
+      ],
+      [
+        "A quiet shelter from every storm",
+        "모든 바람을 막아 주는 조용한 쉼터 같아"
+      ],
+      [
+        "Fourteen hearts, though one could not stay",
+        "열넷의 우리, 한 친구는 오늘 함께 못 했지만"
+      ],
+      [
+        "We save a warm seat along the way",
+        "그 친구의 따뜻한 자리도 늘 남겨 두어요"
+      ],
+      [
+        "As this old year fades into the night",
+        "저물어 가는 이 한 해가 밤 속으로 스며들어도"
+      ],
+      [
+        "We feel the warmth inside the winter white",
+        "하얀 겨울 속에서 우리는 온기를 느껴요"
+      ],
+      [
+        "Footprints fading on the snowy trail",
+        "눈길 위에 남았다 사라지는 발자국"
+      ],
+      [
+        "Laughter rising in the chilly air",
+        "차가운 공기 속으로 피어오르는 웃음소리"
+      ],
+      [
+        "Golden sparks reflected in our eyes",
+        "웃는 눈동자에 비치는 금빛 불꽃들"
+      ],
+      [
+        "Nothing fancy, just real friends who care",
+        "화려할 필요 없이, 서로를 아끼는 진짜 친구들"
+      ],
+      [
+        "No need for promises, no grand goodbye",
+        "거창한 약속도, 긴 작별 인사도 없이"
+      ],
+      [
+        "Just grateful hearts beneath the starlit sky",
+        "별빛 아래 고마운 마음만 조용히 나눠요"
+      ],
+      [
+        "Even when the wind blows cold outside",
+        "밖에서 차가운 바람이 불어와도"
+      ],
+      [
+        "Your laughter turns the frost to spring",
+        "친구들의 웃음소리가 겨울을 봄처럼 녹여요"
+      ],
+      [
+        "Year after year, the snow returns",
+        "해마다 하얀 눈이 다시 찾아오듯"
+      ],
+      [
+        "To bless the peace our friendships bring",
+        "함께 걸어온 계절의 평화도 변함없이 돌아와요"
+      ],
+      [
+        "Thank you, friends, for all this light",
+        "친구들아, 이 모든 온기 정말 고마워요"
+      ],
+      [
+        "Cold winter snow, warm hearts inside...",
+        "차가운 겨울 눈, 따뜻한 우리 마음…"
+      ],
+      [
+        "B-G-C... see you next year.",
+        "BGC… 내년에 또 만나요."
+      ]
+    ]
+  },
+  {
+    "id": "0201",
+    "lang": "스페인어",
+    "title": "0201 · Calidez en la Nieve (보사 어쿠스틱)",
+    "subtitle": "눈 속의 온기 · 스페인어 보사 어쿠스틱 (2:44)",
+    "lines": [
+      [
+        "Cae el silencio sobre el monte blanco,",
+        "하얀 산 위로 고요함이 내려앉고,"
+      ],
+      [
+        "el viento frío pasa sin afán.",
+        "차가운 바람도 서두르지 않고 지나가네."
+      ],
+      [
+        "En esta mesa se encienden las luces,",
+        "이 식탁 위로 불빛이 켜지면,"
+      ],
+      [
+        "vuelven las risas que nunca se van.",
+        "결코 사라지지 않는 웃음소리가 다시 피어나네."
+      ],
+      [
+        "Calidez en la nieve,",
+        "눈 속의 온기,"
+      ],
+      [
+        "una luz que no se apaga jamás.",
+        "결코 꺼지지 않는 하나의 빛."
+      ],
+      [
+        "Aunque pasen los años y cambie el camino,",
+        "세월이 흐르고 걷는 길이 달라져도,"
+      ],
+      [
+        "hay un hilo tranquilo que el tiempo no borra,",
+        "긴 세월에도 바래지 않는 고요한 결,"
+      ],
+      [
+        "la misma textura, el mismo lugar.",
+        "늘 같은 결, 늘 같은 자리."
+      ],
+      [
+        "Fuegos dorados cruzan la noche,",
+        "황금빛 불꽃이 밤하늘을 가로지르고,"
+      ],
+      [
+        "copas alzadas, mirar sin prisa.",
+        "잔을 높이 든 채 서두르지 않고 바라보네."
+      ],
+      [
+        "Los mismos pasos que nacieron lejos",
+        "멀리 흩어져 살아온 발걸음들이,"
+      ],
+      [
+        "se vuelven uno bajo la brisa.",
+        "같은 바람 아래 다시 하나로 모이네."
+      ],
+      [
+        "No hacen falta palabras largas,",
+        "긴 말은 필요하지 않네,"
+      ],
+      [
+        "basta sentarse juntos a respirar.",
+        "그저 나란히 앉아 함께 숨 쉬는 것만으로 충분하네."
+      ],
+      [
+        "El invierno afuera es sereno,",
+        "바깥의 겨울은 고요하지만,"
+      ],
+      [
+        "pero adentro vuelve a brillar.",
+        "이 안에서는 다시 환하게 빛나네."
+      ],
+      [
+        "BGC en la memoria viva,",
+        "살아 숨 쉬는 기억 속의 BGC,"
+      ],
+      [
+        "un hilo tranquilo que el tiempo no borra,",
+        "긴 세월에도 바래지 않는 고요한 결,"
+      ],
+      [
+        "la misma textura, el mismo lugar.",
+        "늘 같은 결, 늘 같은 자리."
+      ]
+    ]
+  },
+  {
+    "id": "0202",
+    "lang": "스페인어",
+    "title": "0202 · La Misma Luz (라틴 인디 팝)",
+    "subtitle": "늘 같은 빛 · 스페인어 라틴 인디 팝 (2:45)",
+    "lines": [
+      [
+        "Blanca montaña de diciembre lento,",
+        "느리게 흐르는 12월의 하얀 산,"
+      ],
+      [
+        "café caliente frente al cristal.",
+        "유리창 앞 따뜻한 커피 한 잔."
+      ],
+      [
+        "Pasan las horas entre bromas simples,",
+        "소소한 농담 속에 시간은 흘러가고,"
+      ],
+      [
+        "nada se apura en este final.",
+        "이 한 해의 끝에서는 아무것도 서두르지 않네."
+      ],
+      [
+        "Sigo guardando la misma luz,",
+        "나는 여전히 같은 빛을 간직하고 있네,"
+      ],
+      [
+        "la huella clara que no se pierde.",
+        "사라지지 않는 선명한 흔적을."
+      ],
+      [
+        "Aunque la nieve cubra los senderos,",
+        "눈이 모든 길을 덮어도,"
+      ],
+      [
+        "lo que vivimos sigue tan fuerte,",
+        "함께 지나온 시간은 여전히 단단하게,"
+      ],
+      [
+        "sigue tan vivo bajo el cielo azul.",
+        "푸른 하늘 아래 선명히 살아 있네."
+      ],
+      [
+        "Risas rodando por la pista verde,",
+        "초록 슬로프를 따라 굴러가는 웃음소리,"
+      ],
+      [
+        "un brindis largo al anochecer.",
+        "해 질 녘 길게 이어지는 건배."
+      ],
+      [
+        "Chispas que suben sobre Hongcheon frío,",
+        "차가운 홍천 밤하늘 위로 피어오르는 불꽃,"
+      ],
+      [
+        "y un eco tibio al amanecer.",
+        "그리고 새벽녘까지 남아 있는 따뜻한 여운."
+      ],
+      [
+        "Cada invierno regresa el encuentro,",
+        "겨울마다 다시 돌아오는 이 만남,"
+      ],
+      [
+        "sin promesas que sobran decir.",
+        "굳이 덧댈 약속도 필요 없네."
+      ],
+      [
+        "Solo este pulso sereno y profundo,",
+        "그저 고요하고 깊은 이 온기,"
+      ],
+      [
+        "la calma dulce de coincidir.",
+        "같은 시간에 다시 마주 앉는 달콤한 평온."
+      ],
+      [
+        "BGC, bajo el cielo de invierno,",
+        "겨울 하늘 아래 BGC,"
+      ],
+      [
+        "la huella clara que no se pierde,",
+        "사라지지 않는 선명한 흔적,"
+      ],
+      [
+        "el tiempo pasa y sigue tan fiel.",
+        "세월이 흘러도 늘 한결같네."
+      ]
+    ]
+  },
+  {
+    "id": "0203",
+    "lang": "스페인어",
+    "title": "0203 · Calidez en la Nieve (아카펠라)",
+    "subtitle": "눈 속의 온기 · 스페인어 순수 아카펠라 (2:45) — 0201과 동일 가사",
+    "lines": [
+      [
+        "Cae el silencio sobre el monte blanco,",
+        "하얀 산 위로 고요함이 내려앉고,"
+      ],
+      [
+        "el viento frío pasa sin afán.",
+        "차가운 바람도 서두르지 않고 지나가네."
+      ],
+      [
+        "En esta mesa se encienden las luces,",
+        "이 식탁 위로 불빛이 켜지면,"
+      ],
+      [
+        "vuelven las risas que nunca se van.",
+        "결코 사라지지 않는 웃음소리가 다시 피어나네."
+      ],
+      [
+        "Calidez en la nieve,",
+        "눈 속의 온기,"
+      ],
+      [
+        "una luz que no se apaga jamás.",
+        "결코 꺼지지 않는 하나의 빛."
+      ],
+      [
+        "Aunque pasen los años y cambie el camino,",
+        "세월이 흐르고 걷는 길이 달라져도,"
+      ],
+      [
+        "hay un hilo tranquilo que el tiempo no borra,",
+        "긴 세월에도 바래지 않는 고요한 결,"
+      ],
+      [
+        "la misma textura, el mismo lugar.",
+        "늘 같은 결, 늘 같은 자리."
+      ],
+      [
+        "Fuegos dorados cruzan la noche,",
+        "황금빛 불꽃이 밤하늘을 가로지르고,"
+      ],
+      [
+        "copas alzadas, mirar sin prisa.",
+        "잔을 높이 든 채 서두르지 않고 바라보네."
+      ],
+      [
+        "Los mismos pasos que nacieron lejos",
+        "멀리 흩어져 살아온 발걸음들이,"
+      ],
+      [
+        "se vuelven uno bajo la brisa.",
+        "같은 바람 아래 다시 하나로 모이네."
+      ],
+      [
+        "No hacen falta palabras largas,",
+        "긴 말은 필요하지 않네,"
+      ],
+      [
+        "basta sentarse juntos a respirar.",
+        "그저 나란히 앉아 함께 숨 쉬는 것만으로 충분하네."
+      ],
+      [
+        "El invierno afuera es sereno,",
+        "바깥의 겨울은 고요하지만,"
+      ],
+      [
+        "pero adentro vuelve a brillar.",
+        "이 안에서는 다시 환하게 빛나네."
+      ],
+      [
+        "BGC en la memoria viva,",
+        "살아 숨 쉬는 기억 속의 BGC,"
+      ],
+      [
+        "un hilo tranquilo que el tiempo no borra,",
+        "긴 세월에도 바래지 않는 고요한 결,"
+      ],
+      [
+        "la misma textura, el mismo lugar.",
+        "늘 같은 결, 늘 같은 자리."
+      ]
+    ]
+  }
+];
+
+/* ---------- Tabs ---------- */
+document.querySelectorAll(".seg button").forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll(".seg button").forEach(b => b.classList.toggle("active", b === btn));
+    ["order","lyrics","sync","songs"].forEach(t => document.getElementById("tab-" + t).classList.toggle("hide", t !== btn.dataset.tab));
+  };
+});
+
+/* ---------- LYRICS LIBRARY ---------- */
+let lyricsViewMode = "both";
+let lyricsLangFilter = "all";
+let lyricsQuery = "";
+let lyricsOpenIds = new Set(["0110", "0111"]);
+let lastActiveLiveKey = "";
+
+const EXACT_TIMINGS = {
+  // User-verified real vocal timestamps from 2026-12-29 (SYNC_v2, 42 full lines)
+  "0110": [9.0, 12.2, 15.4, 18.6, 21.8, 25.0, 28.0, 31.5, 35.0, 38.5, 42.0, 45.5, 49.0, 52.5, 56.0, 59.5, 63.0, 66.5, 70.0, 73.5, 77.0, 80.4, 83.8, 87.2, 90.6, 94.0, 97.4, 100.7, 104.0, 107.5, 111.0, 114.5, 118.0, 121.5, 125.0, 128.5, 132.0, 135.5, 139.0, 142.5, 146.2, 151.5]
+};
+
+function getStampedTimesForSong(songId, totalLines) {
+  try {
+    const saved = JSON.parse(localStorage.getItem(SYNC_KEY) || "null");
+    if (saved && saved.song && saved.song.startsWith(songId) && Array.isArray(saved.lines)) {
+      const valid = saved.lines.filter(l => l.time !== null);
+      if (valid.length >= 3 && saved.lines.length === totalLines) {
+        return saved.lines.map(l => l.time);
+      }
+    }
+  } catch {}
+  if (EXACT_TIMINGS[songId] && EXACT_TIMINGS[songId].length === totalLines) {
+    return EXACT_TIMINGS[songId];
+  }
+  return null;
+}
+
+function getLiveLyricIdx(item, t, dur) {
+  const n = item.lines.length;
+  if (!n || !isFinite(dur) || dur <= 0) return -1;
+  const stamped = getStampedTimesForSong(item.id, n);
+  if (stamped) {
+    let idx = 0;
+    for (let i = 0; i < n; i++) {
+      if (stamped[i] !== null && t >= stamped[i]) idx = i;
+    }
+    return idx;
+  }
+  const introPad = Math.min(6, dur * 0.04);
+  const outroPad = Math.min(6, dur * 0.04);
+  const span = Math.max(1, dur - introPad - outroPad);
+  const ratio = Math.max(0, Math.min(0.9999, (t - introPad) / span));
+  return Math.floor(ratio * n);
+}
+
+function updateLiveLyricHighlight() {
+  const curSong = syncSongs[curSongIdx];
+  const isLyricsTab = !document.getElementById("tab-lyrics").classList.contains("hide");
+  if (curSong) {
+    document.getElementById("lyricsNowTitle").textContent = curSong.title;
+    document.getElementById("lyricsMiniPlayBtn").textContent = audio.paused ? "▶ 재생" : "⏸ 정지";
+    document.getElementById("lyricsNowTime").textContent = fmtTime(audio.currentTime).slice(0, 5);
+    if (audio.duration) document.getElementById("lyricsNowSeek").value = (audio.currentTime / audio.duration) * 100;
+  }
+  if (!curSong || !audio.duration) return;
+  const item = LYRICS_LIBRARY.find(x => x.id === curSong.id);
+  if (!item) return;
+  const activeIdx = getLiveLyricIdx(item, audio.currentTime, audio.duration);
+  const key = `${item.id}:${activeIdx}`;
+  if (key === lastActiveLiveKey) return;
+  lastActiveLiveKey = key;
+
+  document.querySelectorAll(".lyric-live.active").forEach(el => el.classList.remove("active"));
+  const target = document.querySelector(`.lyric-live[data-song="${item.id}"][data-idx="${activeIdx}"]`);
+  if (target) {
+    target.classList.add("active");
+    if (isLyricsTab && !audio.paused) {
+      target.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }
+}
+
+document.getElementById("lyricsMiniPlayBtn").onclick = () => {
+  if (audio.paused) audio.play().catch(() => showToast("재생 버튼을 한 번 더 눌러 주세요"));
+  else audio.pause();
+};
+document.getElementById("lyricsNowSeek").oninput = e => {
+  if (audio.duration) audio.currentTime = (Number(e.target.value) / 100) * audio.duration;
+};
+
+function renderLyricsLibrary() {
+  const el = document.getElementById("lyricsLibList");
+  const q = lyricsQuery.trim().toLowerCase();
+  const filtered = LYRICS_LIBRARY.filter(item => {
+    if (lyricsLangFilter !== "all" && item.lang !== lyricsLangFilter) return false;
+    if (!q) return true;
+    if (item.title.toLowerCase().includes(q) || item.subtitle.toLowerCase().includes(q)) return true;
+    return item.lines.some(([o, k]) => o.toLowerCase().includes(q) || k.toLowerCase().includes(q));
+  });
+  document.getElementById("lyricsCount").textContent = `${filtered.length}곡 표시`;
+  el.innerHTML = filtered.map(item => {
+    const isOpen = q.length > 0 || lyricsOpenIds.has(item.id);
+    const body = item.lines.map(([o, k], idx) => {
+      if (lyricsViewMode === "orig") return `<div class="lyric-live" data-song="${esc(item.id)}" data-idx="${idx}"><div class="lv-orig">${esc(o)}</div></div>`;
+      if (lyricsViewMode === "ko") return `<div class="lyric-live" data-song="${esc(item.id)}" data-idx="${idx}"><div class="lv-orig">${esc(k)}</div></div>`;
+      return `<div class="lyric-live" data-song="${esc(item.id)}" data-idx="${idx}">
+        <div class="lv-orig">${esc(o)}</div>
+        <div class="lv-ko">${esc(k)}</div>
+      </div>`;
+    }).join("");
+    return `<div class="card" style="padding:15px 16px;">
+      <div class="card-title" style="margin-bottom:2px;cursor:pointer;" data-lib-toggle="${esc(item.id)}">
+        <span>${esc(item.title)}</span>
+        <span class="muted" style="font-size:12px;flex-shrink:0;">${isOpen ? "접기 ▲" : "가사 보기 ▼"}</span>
+      </div>
+      <div class="muted" style="margin-bottom:${isOpen ? "12px" : "0"};">${esc(item.subtitle)}</div>
+      ${isOpen ? `<div style="padding:10px;background:var(--fill);border-radius:14px;margin-bottom:12px;">${body}</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button class="btn btn-sm btn-accent" data-lib-play="${esc(item.id)}">▶ 이 곡 듣기</button>
+        <button class="btn btn-sm" data-lib-sync="${esc(item.id)}">싱크 탭으로 보내기</button>
+        <a class="btn btn-sm" download="${esc(item.id)}_lyrics.txt" href="data:text/plain;charset=utf-8,${encodeURIComponent(item.title + '\n\n' + item.lines.map(([o, k]) => lyricsViewMode === 'orig' ? o : (lyricsViewMode === 'ko' ? k : o + '\n' + k)).join('\n'))}">TXT 저장·공유</a>
+      </div>` : ""}
+    </div>`;
+  }).join("") || `<div class="card muted" style="text-align:center;">찾는 가사가 없어요.</div>`;
+
+  el.querySelectorAll("[data-lib-toggle]").forEach(h => h.onclick = () => {
+    const id = h.dataset.libToggle;
+    if (lyricsOpenIds.has(id)) lyricsOpenIds.delete(id);
+    else lyricsOpenIds.add(id);
+    renderLyricsLibrary();
+    updateLiveLyricHighlight();
+  });
+  el.querySelectorAll(".lyric-live").forEach(row => row.onclick = () => {
+    const sid = row.dataset.song;
+    const lineIdx = Number(row.dataset.idx);
+    const sIdx = syncSongs.findIndex(s => s.id === sid);
+    const item = LYRICS_LIBRARY.find(x => x.id === sid);
+    if (sIdx < 0 || !item) return;
+    if (curSongIdx !== sIdx) loadSong(sIdx, true);
+    const seekToLine = () => {
+      const dur = audio.duration;
+      if (!isFinite(dur) || dur <= 0) return;
+      const stamped = getStampedTimesForSong(sid, item.lines.length);
+      if (stamped && stamped[lineIdx] !== null) {
+        audio.currentTime = stamped[lineIdx];
+      } else {
+        const introPad = Math.min(6, dur * 0.04);
+        const outroPad = Math.min(6, dur * 0.04);
+        const span = Math.max(1, dur - introPad - outroPad);
+        audio.currentTime = introPad + (lineIdx / item.lines.length) * span;
+      }
+      audio.play().catch(()=>{});
+      lastActiveLiveKey = "";
+      updateLiveLyricHighlight();
+    };
+    if (isFinite(audio.duration) && audio.duration > 0) seekToLine();
+    else audio.addEventListener("loadedmetadata", seekToLine, { once: true });
+  });
+  el.querySelectorAll("[data-lib-play]").forEach(b => b.onclick = () => {
+    const id = b.dataset.libPlay;
+    const idx = syncSongs.findIndex(s => s.id === id);
+    if (idx >= 0) {
+      lyricsOpenIds.add(id);
+      playAllMode = false;
+      loadSong(idx, true);
+      lastActiveLiveKey = "";
+      updateLiveLyricHighlight();
+      showToast("재생 시작! 가사가 같이 흘러가요");
+    }
+  });
+  el.querySelectorAll("[data-lib-sync]").forEach(b => b.onclick = () => {
+    const item = LYRICS_LIBRARY.find(x => x.id === b.dataset.libSync);
+    const idx = syncSongs.findIndex(s => s.id === b.dataset.libSync);
+    if (idx >= 0) loadSong(idx, false);
+    if (item) {
+      lyricsLines = item.lines.map(([o]) => ({ text: o, time: null }));
+      curIdx = 0; persistSync(); renderLyrics();
+    }
+    document.querySelector('[data-tab="sync"]').click();
+    showToast(`${item.id} 가사를 싱크 탭에 불러왔어요!`);
+  });
+  lastActiveLiveKey = "";
+  updateLiveLyricHighlight();
+}
+document.getElementById("lyricsSearch").addEventListener("input", e => { lyricsQuery = e.target.value; renderLyricsLibrary(); });
+document.querySelectorAll("#lyricsLangChips .chip").forEach(c => c.onclick = () => {
+  lyricsLangFilter = c.dataset.ll;
+  document.querySelectorAll("#lyricsLangChips .chip").forEach(x => x.classList.toggle("active", x === c));
+  renderLyricsLibrary();
+});
+document.querySelectorAll("#lyricsModeChips .chip").forEach(c => c.onclick = () => {
+  lyricsViewMode = c.dataset.lm;
+  document.querySelectorAll("#lyricsModeChips .chip").forEach(x => x.classList.toggle("active", x === c));
+  renderLyricsLibrary();
+});
+
+/* ---------- ORDER & VOCAL PRESETS ---------- */
+let order = { title:"", lang:"영어", genre:"아카펠라", vocal:"혼성 화음", mood:"따뜻하고 포근한", must:"", avoid:"", lyrics:"" };
+try { const saved = JSON.parse(localStorage.getItem(ORDER_KEY)||"null"); if (saved) order = Object.assign(order, saved); } catch {}
+
+function saveOrder() {
+  order.title = document.getElementById("sTitle").value.trim();
+  order.must = document.getElementById("sMust").value.trim();
+  order.avoid = document.getElementById("sAvoid").value.trim();
+  order.lyrics = document.getElementById("sLyrics").value.trim();
+  localStorage.setItem(ORDER_KEY, JSON.stringify(order));
+}
+
+function renderChipGroup(elId, list, key) {
+  const el = document.getElementById(elId);
+  el.innerHTML = list.map(v => `<button type="button" class="chip ${order[key]===v?"active":""}" data-v="${esc(v)}">${esc(v)}</button>`).join("");
+  el.querySelectorAll("button").forEach(b => b.onclick = () => { order[key] = b.dataset.v; renderOrderForm(); saveOrder(); });
+}
+function renderOrderForm() {
+  document.getElementById("sTitle").value = order.title || "";
+  document.getElementById("sMust").value = order.must || "";
+  document.getElementById("sAvoid").value = order.avoid || "";
+  document.getElementById("sLyrics").value = order.lyrics || "";
+  renderChipGroup("cLang", LANGS, "lang");
+  renderChipGroup("cGenre", GENRES, "genre");
+  renderChipGroup("cVocal", VOCALS, "vocal");
+  renderChipGroup("cMood", MOODS, "mood");
+}
+["sTitle","sMust","sAvoid","sLyrics"].forEach(id => document.getElementById(id).addEventListener("input", saveOrder));
+
+function seedPresets() {
+  if (localStorage.getItem("sooy_preset_init")) return;
+  [
+    { id:"p1", name:"BGC 따뜻한 아카펠라", lang:"영어", genre:"아카펠라", vocal:"혼성 화음", mood:"클라이맥스 감동" },
+    { id:"p2", name:"스페인어 보사 어쿠스틱", lang:"스페인어", genre:"보사노바", vocal:"여성 솔로", mood:"따뜻하고 포근한" }
+  ].forEach(p => localStorage.setItem(PRESET_PREFIX + p.id, JSON.stringify(p)));
+  localStorage.setItem("sooy_preset_init", "1");
+}
+function loadPresets() {
+  const out = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (k && k.startsWith(PRESET_PREFIX)) { try { out.push(JSON.parse(localStorage.getItem(k))); } catch {} }
+  }
+  return out;
+}
+function renderPresets() {
+  const el = document.getElementById("presetList");
+  const list = loadPresets();
+  el.innerHTML = list.map(p => `
+    <div class="preset-row">
+      <div>
+        <div class="preset-name">${esc(p.name)}</div>
+        <div class="preset-desc">${esc(p.lang)} · ${esc(p.genre)} · ${esc(p.vocal)} · ${esc(p.mood)}</div>
+      </div>
+      <div style="display:flex;gap:6px;">
+        <button class="btn btn-sm" data-use="${esc(p.id)}">불러오기</button>
+        <button class="btn btn-sm" data-del="${esc(p.id)}">삭제</button>
+      </div>
+    </div>
+  `).join("") || `<div class="muted">아직 저장한 프리셋이 없어요.</div>`;
+  el.querySelectorAll("[data-use]").forEach(b => b.onclick = () => {
+    const p = JSON.parse(localStorage.getItem(PRESET_PREFIX + b.dataset.use));
+    order.lang = p.lang; order.genre = p.genre; order.vocal = p.vocal; order.mood = p.mood;
+    renderOrderForm(); saveOrder(); showToast(`'${p.name}' 불러왔어요!`);
+  });
+  el.querySelectorAll("[data-del]").forEach(b => b.onclick = () => {
+    localStorage.removeItem(PRESET_PREFIX + b.dataset.del); renderPresets();
+  });
+}
+document.getElementById("savePresetBtn").onclick = () => {
+  saveOrder();
+  const id = "p_" + Date.now().toString(36);
+  const name = order.title || `${order.lang} ${order.genre} (${order.vocal})`;
+  localStorage.setItem(PRESET_PREFIX + id, JSON.stringify({ id, name, lang:order.lang, genre:order.genre, vocal:order.vocal, mood:order.mood }));
+  renderPresets(); showToast("보컬 스타일 프리셋 저장 완료!");
+};
+
+/* ---------- LYRIC SYNC ---------- */
+let syncSongs = [...BUILTIN_SONGS];
+let curSongIdx = 0;
+let lyricsLines = DEFAULT_LYRICS_0110.split("\n").map(text => ({ text, time: null }));
+let curIdx = 0;
+let playAllMode = false;
+
+function persistSync() {
+  const payload = { song: syncSongs[curSongIdx].title, lines: lyricsLines };
+  localStorage.setItem(SYNC_KEY, JSON.stringify(payload));
+  updateSyncExports();
+}
+
+function updateSyncExports() {
+  const stamped = lyricsLines.filter(l => l.time !== null);
+  const srtLines = stamped.map((l, i) => {
+    const nextT = (i < stamped.length - 1) ? Math.max(l.time + 0.8, stamped[i+1].time - 0.05) : l.time + 3.5;
+    return `${i+1}\n${fmtSrt(l.time)} --> ${fmtSrt(nextT)}\n${l.text}\n`;
+  }).join("\n");
+  document.getElementById("downloadSrtLink").href = "data:text/plain;charset=utf-8," + encodeURIComponent(srtLines || "");
+
+  const txt = lyricsLines.map(l => `[${l.time !== null ? fmtTime(l.time) : "--:--.-"}] ${l.text}`).join("\n");
+  document.getElementById("downloadTxtLink").href = "data:text/plain;charset=utf-8," + encodeURIComponent(txt);
+}
+
+function loadSong(idx, autoPlay = false) {
+  curSongIdx = idx;
+  const s = syncSongs[idx];
+  audio.src = s.src;
+  document.getElementById("syncNowTitle").textContent = s.title;
+  renderSyncChips(); renderMySongs();
+  if (autoPlay) audio.play().catch(()=>{});
+}
+
+function renderSyncChips() {
+  const el = document.getElementById("syncSongChips");
+  el.innerHTML = syncSongs.map((s, i) => `<button type="button" class="chip ${i===curSongIdx?"active":""}" data-si="${i}">${esc(s.title.split(" · ")[0])}</button>`).join("");
+  el.querySelectorAll("button").forEach(b => b.onclick = () => { playAllMode = false; loadSong(Number(b.dataset.si), false); });
+}
+
+document.getElementById("syncFileInput").onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  const url = URL.createObjectURL(f);
+  syncSongs.push({ id:"local_"+Date.now(), title: f.name.replace(/\.[^.]+$/,""), src: url, lang:"내 파일" });
+  loadSong(syncSongs.length - 1, false);
+  showToast("MP3 파일을 불러왔어요!");
+};
+
+document.getElementById("syncPlayBtn").onclick = () => {
+  if (audio.paused) audio.play().catch(() => showToast("재생 버튼을 한 번 더 눌러 주세요"));
+  else audio.pause();
+};
+document.getElementById("syncResetBtn").onclick = () => { audio.currentTime = 0; curIdx = 0; renderLyrics(); };
+audio.addEventListener("play", () => document.getElementById("syncPlayBtn").textContent = "⏸ 일시정지");
+audio.addEventListener("pause", () => document.getElementById("syncPlayBtn").textContent = "▶ 재생");
+audio.addEventListener("timeupdate", () => {
+  document.getElementById("syncClock").textContent = fmtTime(audio.currentTime);
+  if (audio.duration) document.getElementById("syncSeek").value = (audio.currentTime / audio.duration) * 100;
+  updateLiveLyricHighlight();
+});
+audio.addEventListener("ended", () => {
+  if (playAllMode && curSongIdx < syncSongs.length - 1) loadSong(curSongIdx + 1, true);
+  else playAllMode = false;
+});
+document.getElementById("syncSeek").oninput = e => {
+  if (audio.duration) audio.currentTime = (Number(e.target.value) / 100) * audio.duration;
+};
+
+function renderLyrics() {
+  const el = document.getElementById("lyricList");
+  const tapBtn = document.getElementById("tapStampBtn");
+  if (curIdx < lyricsLines.length) {
+    tapBtn.disabled = false;
+    tapBtn.textContent = `지금! (${curIdx + 1}번째 줄 찍기)`;
+  } else {
+    tapBtn.disabled = true;
+    tapBtn.textContent = "모든 줄 싱크 완료 ✓";
+  }
+
+  el.innerHTML = lyricsLines.map((l, i) => `
+    <div class="lyric-item ${i===curIdx?"cur":(l.time!==null?"done":"")}" data-li="${i}">
+      <div class="lyric-time">${l.time !== null ? fmtTime(l.time) : "--:--.-"}</div>
+      <div class="lyric-text">${esc(l.text)}</div>
+      <button type="button" class="nudge-btn" data-nudge="${i}" data-d="-0.5">-0.5</button>
+      <button type="button" class="nudge-btn" data-nudge="${i}" data-d="0.5">+0.5</button>
+    </div>
+  `).join("");
+
+  el.querySelectorAll("[data-li]").forEach(row => row.onclick = () => {
+    const i = Number(row.dataset.li);
+    curIdx = i;
+    if (lyricsLines[i].time !== null) { audio.currentTime = lyricsLines[i].time; audio.play().catch(()=>{}); }
+    renderLyrics();
+  });
+  el.querySelectorAll("[data-nudge]").forEach(btn => btn.onclick = e => {
+    e.stopPropagation();
+    const i = Number(btn.dataset.nudge), d = Number(btn.dataset.d);
+    if (lyricsLines[i].time === null) lyricsLines[i].time = Math.max(0, audio.currentTime);
+    else lyricsLines[i].time = Math.max(0, Math.round((lyricsLines[i].time + d) * 10) / 10);
+    persistSync(); renderLyrics();
+  });
+}
+
+document.getElementById("tapStampBtn").onclick = () => {
+  if (curIdx >= lyricsLines.length) return;
+  lyricsLines[curIdx].time = Math.round(audio.currentTime * 10) / 10;
+  curIdx++;
+  persistSync(); renderLyrics();
+};
+document.getElementById("undoStampBtn").onclick = () => {
+  if (curIdx > 0) { curIdx--; lyricsLines[curIdx].time = null; persistSync(); renderLyrics(); }
+};
+document.getElementById("clearStampsBtn").onclick = () => {
+  lyricsLines.forEach(l => l.time = null); curIdx = 0; persistSync(); renderLyrics();
+};
+document.getElementById("toggleEditLyricsBtn").onclick = () => {
+  const box = document.getElementById("lyricsEditorBox");
+  box.classList.toggle("hide");
+  document.getElementById("lyricsRawInput").value = lyricsLines.map(l => l.text).join("\n");
+};
+document.getElementById("applyLyricsBtn").onclick = () => {
+  const raw = document.getElementById("lyricsRawInput").value;
+  lyricsLines = raw.split(/\r?\n/).map(s => s.trim()).filter(Boolean).map(text => ({ text, time: null }));
+  curIdx = 0;
+  document.getElementById("lyricsEditorBox").classList.add("hide");
+  persistSync(); renderLyrics(); showToast("새 가사를 적용했어요!");
+};
+
+/* ---------- MY SONGS ---------- */
+let songLangFilter = "all";
+function filteredRoomSongs() {
+  return syncSongs.map((s, idx) => ({ s, idx })).filter(({ s }) => songLangFilter === "all" || s.lang === songLangFilter);
+}
+function updateRoomBar() {
+  const s = syncSongs[curSongIdx];
+  document.getElementById("roomNowTitle").textContent = s ? s.title : "재생할 곡을 눌러 주세요";
+  document.getElementById("roomPlayBtn").textContent = audio.paused ? "▶ 재생" : "⏸ 정지";
+}
+function renderMySongs() {
+  const el = document.getElementById("mySongList");
+  const list = filteredRoomSongs();
+  el.innerHTML = list.map(({ s, idx }) => `
+    <div class="song-card ${idx===curSongIdx && !audio.paused?"playing":""}">
+      <div style="min-width:0;flex:1;">
+        <div style="font-size:14px;font-weight:700;">${esc(s.title)}</div>
+        <div class="muted">${esc(s.lang || "")}</div>
+      </div>
+      <div style="display:flex;gap:6px;flex-shrink:0;">
+        <button class="btn btn-sm" data-play="${idx}">재생</button>
+        <button class="btn btn-sm" data-sync="${idx}">싱크</button>
+        <button class="btn btn-sm" data-lyrics="${esc(s.id)}">가사</button>
+      </div>
+    </div>
+  `).join("");
+  el.querySelectorAll("[data-play]").forEach(b => b.onclick = () => { playAllMode = true; loadSong(Number(b.dataset.play), true); });
+  el.querySelectorAll("[data-sync]").forEach(b => b.onclick = () => {
+    playAllMode = false; loadSong(Number(b.dataset.sync), false);
+    document.querySelector('[data-tab="sync"]').click();
+  });
+  el.querySelectorAll("[data-lyrics]").forEach(b => b.onclick = () => {
+    const id = b.dataset.lyrics;
+    lyricsLangFilter = "all";
+    lyricsQuery = "";
+    document.getElementById("lyricsSearch").value = "";
+    document.querySelectorAll("#lyricsLangChips .chip").forEach(x => x.classList.toggle("active", x.dataset.ll === "all"));
+    lyricsOpenIds.add(id);
+    renderLyricsLibrary();
+    document.querySelector('[data-tab="lyrics"]').click();
+    setTimeout(() => {
+      const target = document.querySelector(`[data-lib-toggle="${id}"]`);
+      if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 60);
+  });
+  updateRoomBar();
+}
+document.querySelectorAll("#songLangFilter .chip").forEach(c => c.onclick = () => {
+  songLangFilter = c.dataset.lf;
+  document.querySelectorAll("#songLangFilter .chip").forEach(x => x.classList.toggle("active", x === c));
+  renderMySongs();
+});
+document.getElementById("roomPlayBtn").onclick = () => {
+  if (audio.paused) audio.play().catch(() => showToast("재생 버튼을 한 번 더 눌러 주세요"));
+  else audio.pause();
+};
+document.getElementById("roomPrevBtn").onclick = () => {
+  const next = (curSongIdx - 1 + syncSongs.length) % syncSongs.length;
+  playAllMode = true; loadSong(next, true);
+};
+document.getElementById("roomNextBtn").onclick = () => {
+  const next = (curSongIdx + 1) % syncSongs.length;
+  playAllMode = true; loadSong(next, true);
+};
+audio.addEventListener("play", () => { updateRoomBar(); renderMySongs(); });
+audio.addEventListener("pause", () => { updateRoomBar(); renderMySongs(); });
+document.getElementById("playAllBtn").onclick = () => {
+  const list = filteredRoomSongs();
+  if (!list.length) return;
+  playAllMode = true; loadSong(list[0].idx, true); showToast("연속 재생 시작!");
+};
+
+/* Init */
+seedPresets();
+renderPresets();
+renderOrderForm();
+renderLyricsLibrary();
+loadSong(9, false); // default to 0110 in sync tab
+renderLyrics();
+persistSync();
+</script>
+</body>
+</html>
