@@ -277,8 +277,11 @@ textarea.input { min-height: 88px; resize: vertical; }
         <textarea class="input" id="sLyrics" placeholder="직접 써 둔 가사가 있으면 여기에 붙여 주세요"></textarea>
       </div>
 
-      <a class="btn btn-primary" id="sendOrderLink" href="prompt:소리결 스튜디오에 저장한 노래 작업 내용대로 새 노래를 만들어 줘!">다래에게 이 설정으로 노래 작업 요청하기</a>
-      <div class="muted" style="margin-top:8px;text-align:center;">누르면 지금 고른 설정이 다래에게 전달돼 실제 MP3 노래를 만들어 드려요.</div>
+      <a class="btn btn-primary" id="sendOrderLink" href="prompt:소리결 스튜디오에 저장한 노래 작업 내용대로 새 노래를 만들어 줘!">✨ 노래 만들기</a>
+      <div class="muted" id="sendOrderHint" style="margin-top:8px;text-align:center;">누르면 지금 고른 설정으로 노래 작업을 요청해요.</div>
+      <div id="copyFallbackOrder" class="hide" style="margin-top:10px;">
+        <textarea class="input" id="copyFallbackOrderText" readonly style="min-height:110px;font-size:12px;"></textarea>
+      </div>
     </div>
   </div>
 
@@ -364,8 +367,11 @@ textarea.input { min-height: 88px; resize: vertical; }
         <a class="btn btn-sm" id="downloadSrtLink" download="Sooy_Sync.srt" href="#">SRT 자막 저장</a>
         <a class="btn btn-sm" id="downloadTxtLink" download="Sooy_Sync.txt" href="#">시간표 TXT 저장</a>
       </div>
-      <a class="btn btn-primary" id="sendSyncLink" href="prompt:Sooy Song Studio에서 맞춘 가사 싱크 시간으로 칼싱크 자막 영상을 다시 만들어 줘!">싱크 결과 다래에게 보내서 영상 만들기</a>
-      <div class="muted" style="margin-top:8px;text-align:center;">누르면 찍어 둔 0.1초 단위 시간이 그대로 다래에게 저장돼, 바로 칼싱크 MP4 영상을 만들 수 있어요.</div>
+      <a class="btn btn-primary" id="sendSyncLink" href="prompt:소리결 스튜디오에서 맞춘 가사 싱크 시간으로 칼싱크 자막 영상을 다시 만들어 줘!">✨ 싱크 결과로 영상 만들기</a>
+      <div class="muted" id="sendSyncHint" style="margin-top:8px;text-align:center;">찍어 둔 0.1초 단위 시간을 전달해 칼싱크 MP4 영상을 만들어요.</div>
+      <div id="copyFallbackSync" class="hide" style="margin-top:10px;">
+        <textarea class="input" id="copyFallbackSyncText" readonly style="min-height:110px;font-size:12px;"></textarea>
+      </div>
     </div>
   </div>
 
@@ -2560,6 +2566,64 @@ document.getElementById("localVideoInput").onchange = e => {
   playQueueItem({ kind: "video", ...customVideoItem }, true);
   showToast("내 폰 영상 추가 완료!");
 };
+
+/* ---------- STANDALONE WEB SAFE PROMPT BUTTONS ---------- */
+const IS_WEB_STANDALONE = (/^https?:$/i.test(location.protocol) && /github\.io/i.test(location.hostname)) || /^file:/i.test(location.protocol);
+function copyTextSafely(text, boxId, areaId, okMsg) {
+  const showBox = () => {
+    const box = document.getElementById(boxId);
+    const area = document.getElementById(areaId);
+    if (box && area) {
+      area.value = text;
+      box.classList.remove("hide");
+      try { area.focus(); area.select(); } catch {}
+    }
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(() => {
+      showToast(okMsg);
+      showBox();
+    }).catch(() => {
+      showBox();
+      showToast("아래 내용을 복사해서 다래 채팅에 붙여넣어 주세요!");
+    });
+  } else {
+    showBox();
+    showToast("아래 내용을 복사해서 다래 채팅에 붙여넣어 주세요!");
+  }
+}
+if (IS_WEB_STANDALONE) {
+  const orderHint = document.getElementById("sendOrderHint");
+  const syncHint = document.getElementById("sendSyncHint");
+  if (orderHint) orderHint.textContent = "독립 앱에서는 누르면 설정이 자동 복사돼요. 다래 채팅에 붙여넣기만 하세요!";
+  if (syncHint) syncHint.textContent = "독립 앱에서는 누르면 싱크 시간표가 자동 복사돼요. 다래 채팅에 붙여넣어 주세요!";
+
+  document.getElementById("sendOrderLink").addEventListener("click", (e) => {
+    e.preventDefault();
+    const t = (id) => (document.getElementById(id)?.value || "").trim();
+    const activeChip = (id) => document.querySelector(`#${id} .chip.active`)?.textContent?.trim() || "";
+    const brief = [
+      "🎵 소리결 스튜디오 · 노래 만들기 요청",
+      t("sTitle") ? `- 제목/주제: ${t("sTitle")}` : "",
+      activeChip("cLang") ? `- 언어: ${activeChip("cLang")}` : "",
+      activeChip("cGenre") ? `- 장르: ${activeChip("cGenre")}` : "",
+      activeChip("cVocal") ? `- 보컬: ${activeChip("cVocal")}` : "",
+      activeChip("cMood") ? `- 분위기: ${activeChip("cMood")}` : "",
+      t("sMust") ? `- 꼭 넣을 표현/사연: ${t("sMust")}` : "",
+      t("sAvoid") ? `- 뺄 표현: ${t("sAvoid")}` : "",
+      t("sLyrics") ? `- 가사 초안:\n${t("sLyrics")}` : ""
+    ].filter(Boolean).join("\n");
+    copyTextSafely(brief, "copyFallbackOrder", "copyFallbackOrderText", "복사 완료! 다래 채팅에 붙여넣어 주세요!");
+  });
+
+  document.getElementById("sendSyncLink").addEventListener("click", (e) => {
+    e.preventDefault();
+    const songTitle = (syncSongs[curSongIdx]?.title || "");
+    const linesTxt = lyricsLines.map(l => `[${l.time !== null ? fmtTime(l.time) : "--:--.-"}] ${l.text}`).join("\n");
+    const msg = `⏱️ 소리결 스튜디오 · 가사 싱크 결과\n곡: ${songTitle}\n\n${linesTxt}`;
+    copyTextSafely(msg, "copyFallbackSync", "copyFallbackSyncText", "싱크 시간표 복사 완료! 다래 채팅에 붙여넣어 주세요!");
+  });
+}
 
 /* Init */
 seedPresets();
